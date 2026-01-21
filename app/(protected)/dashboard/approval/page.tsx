@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createClient } from "@/lib/supabase/client";
 import { Check, X } from "lucide-react";
 
 type TransactionRow = {
   id: string;
-  user_id: string;
+  profile_id: string;
   type: string;
   amount: number | string;
   reference: string | null;
@@ -27,6 +33,12 @@ type KycRow = {
   kyc_document: string | null;
 };
 
+type PreviewDoc = {
+  url: string;
+  kind: "pdf" | "image";
+  title: string;
+};
+
 const getDisplayName = (firstName?: string | null, lastName?: string | null) => {
   const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
   return fullName || "Investor";
@@ -34,6 +46,13 @@ const getDisplayName = (firstName?: string | null, lastName?: string | null) => 
 
 const isUrl = (value?: string | null) =>
   typeof value === "string" && /^https?:\/\//i.test(value);
+
+const isPreviewable = (value?: string | null) =>
+  typeof value === "string" &&
+  /\.(pdf|jpe?g|png)(\?|#|$)/i.test(value);
+
+const getPreviewKind = (value: string): "pdf" | "image" =>
+  /\.pdf(\?|#|$)/i.test(value) ? "pdf" : "image";
 
 const formatAmount = (value: number | string) => {
   const numeric = Number(value);
@@ -45,6 +64,11 @@ const formatAmount = (value: number | string) => {
   }).format(numeric);
 };
 
+const toNumber = (value?: number | string | null) => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : 0;
+};
+
 const ApprovalPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +76,8 @@ const ApprovalPage = () => {
   const [withdrawals, setWithdrawals] = useState<TransactionView[]>([]);
   const [kycRows, setKycRows] = useState<KycRow[]>([]);
   const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
-
+  const [updatingKycIds, setUpdatingKycIds] = useState<Set<string>>(new Set());
+  const [previewDoc, setPreviewDoc] = useState<PreviewDoc | null>(null);
   useEffect(() => {
     let isMounted = true;
 
@@ -63,8 +88,7 @@ const ApprovalPage = () => {
       const supabase = createClient();
       const { data: transactions, error: transactionsError } = await supabase
         .from("transactions")
-        .select("id, user_id, type, amount, reference, status");
-
+        .select("id, profile_id, type, amount, reference, status");
       if (!isMounted) return;
 
       if (transactionsError) {
@@ -72,17 +96,15 @@ const ApprovalPage = () => {
         setIsLoading(false);
         return;
       }
-
-      const userIds = Array.from(
-        new Set((transactions ?? []).map((row) => row.user_id)),
+      const profileIds = Array.from(
+        new Set((transactions ?? []).map((row) => row.profile_id)),
       );
       let profileMap = new Map<string, { first_name: string | null; last_name: string | null }>();
-
-      if (userIds.length > 0) {
+      if (profileIds.length > 0) {
         const { data: profiles } = await supabase
           .from("profiles")
           .select("id, first_name, last_name")
-          .in("id", userIds);
+          .in("id", profileIds);
         profileMap = new Map(
           profiles?.map((profile) => [
             profile.id,
@@ -90,9 +112,8 @@ const ApprovalPage = () => {
           ]) ?? [],
         );
       }
-
       const normalized = (transactions ?? []).map((row) => {
-        const profile = profileMap.get(row.user_id);
+        const profile = profileMap.get(row.profile_id);
         return {
           ...row,
           userName: getDisplayName(profile?.first_name, profile?.last_name),
@@ -105,19 +126,17 @@ const ApprovalPage = () => {
           row.type?.toLowerCase() === "deposit" &&
           (row.status ?? "").toLowerCase() === "pending",
       );
-      const normalizedWithdrawals = normalized.filter(
-        (row) =>
-          row.type?.toLowerCase() === "withdraw" &&
-          (row.status ?? "").toLowerCase() === "pending",
-      );
-
+      const normalizedWithdrawals = normalized.filter((row) => {
+        const type = row.type?.toLowerCase() ?? "";
+        return (
+          (type === "withdraw" || type === "withdrawal") &&
+          (row.status ?? "").toLowerCase() === "pending"
+        );
+      });
       const { data: kycData } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, kyc_status, kyc_document")
-        .not("kyc_document", "is", null);
-
+        .select("id, first_name, last_name, kyc_status, kyc_document");
       if (!isMounted) return;
-
       setDeposits(normalizedDeposits);
       setWithdrawals(normalizedWithdrawals);
       setKycRows(kycData ?? []);
@@ -136,42 +155,93 @@ const ApprovalPage = () => {
     [kycRows],
   );
 
+  const updateKycStatus = async (profileId: string, nextStatus: boolean) => {
+    setUpdatingKycIds((prev) => new Set(prev).add(profileId));
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ kyc_status: nextStatus })
+      .eq("id", profileId);
+
+    if (updateError) {
+      setError("Unable to update KYC status.");
+      setUpdatingKycIds((prev) => {
+        const next = new Set(prev);
+        next.delete(profileId);
+        return next;
+      });
+      return;
+    }
+
+    setKycRows((prev) =>
+      prev.map((row) =>
+        row.id === profileId ? { ...row, kyc_status: nextStatus } : row,
+      ),
+    );
+    setUpdatingKycIds((prev) => {
+      const next = new Set(prev);
+      next.delete(profileId);
+      return next;
+    });
+  };
+
   const updateTransactionStatus = async (
-    id: string,
+    transaction: TransactionView,
     status: "completed" | "failed",
   ) => {
-    setUpdatingIds((prev) => new Set(prev).add(id));
+    setUpdatingIds((prev) => new Set(prev).add(transaction.id));
     const supabase = createClient();
     const { error: updateError } = await supabase
       .from("transactions")
       .update({ status })
-      .eq("id", id);
+      .eq("id", transaction.id);
 
     if (updateError) {
       setError("Unable to update transaction status.");
       setUpdatingIds((prev) => {
         const next = new Set(prev);
-        next.delete(id);
+        next.delete(transaction.id);
         return next;
       });
       return;
     }
 
     if (status === "completed") {
-      const { error: planError } = await supabase
-        .from("deposited_plans")
-        .update({ active: true })
-        .eq("transaction_id", id);
+      const amount = toNumber(transaction.amount);
+      const { data: wallet, error: walletError } = await supabase
+        .from("wallets")
+        .select("balance")
+        .eq("profile_id", transaction.profile_id)
+        .single();
 
-      if (planError) {
-        setError("Transaction updated, but plan activation failed.");
+      if (walletError) {
+        setError("Transaction updated, but wallet balance update failed.");
+      } else {
+        const type = transaction.type?.toLowerCase() ?? "";
+        const nextBalance =
+          type === "deposit"
+            ? toNumber(wallet?.balance) + amount
+            : type === "withdraw" || type === "withdrawal"
+              ? toNumber(wallet?.balance) - amount
+              : toNumber(wallet?.balance);
+        const { error: walletUpdateError } = await supabase
+          .from("wallets")
+          .update({ balance: nextBalance })
+          .eq("profile_id", transaction.profile_id);
+
+        if (walletUpdateError) {
+          setError("Transaction updated, but wallet balance update failed.");
+        }
       }
     }
 
-    setDeposits((prev) => prev.filter((item) => item.id !== id));
+    setDeposits((prev) => prev.filter((item) => item.id !== transaction.id));
+    setWithdrawals((prev) =>
+      prev.filter((item) => item.id !== transaction.id),
+    );
     setUpdatingIds((prev) => {
       const next = new Set(prev);
-      next.delete(id);
+      next.delete(transaction.id);
       return next;
     });
   };
@@ -243,7 +313,7 @@ const ApprovalPage = () => {
                         size="sm"
                         className="rounded-full"
                         onClick={() =>
-                          updateTransactionStatus(deposit.id, "completed")
+                          updateTransactionStatus(deposit, "completed")
                         }
                         disabled={updatingIds.has(deposit.id)}
                       >
@@ -255,7 +325,7 @@ const ApprovalPage = () => {
                         variant="outline"
                         className="rounded-full"
                         onClick={() =>
-                          updateTransactionStatus(deposit.id, "failed")
+                          updateTransactionStatus(deposit, "failed")
                         }
                         disabled={updatingIds.has(deposit.id)}
                       >
@@ -298,11 +368,26 @@ const ApprovalPage = () => {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <Button size="sm" className="rounded-full">
+                      <Button
+                        size="sm"
+                        className="rounded-full"
+                        onClick={() =>
+                          updateTransactionStatus(withdrawal, "completed")
+                        }
+                        disabled={updatingIds.has(withdrawal.id)}
+                      >
                         <Check className="mr-2 h-4 w-4" />
-                        Approve
+                        {updatingIds.has(withdrawal.id) ? "Saving..." : "Approve"}
                       </Button>
-                      <Button size="sm" variant="outline" className="rounded-full">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full"
+                        onClick={() =>
+                          updateTransactionStatus(withdrawal, "failed")
+                        }
+                        disabled={updatingIds.has(withdrawal.id)}
+                      >
                         <X className="mr-2 h-4 w-4" />
                         Deny
                       </Button>
@@ -321,52 +406,90 @@ const ApprovalPage = () => {
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold">KYC approvals</h2>
                 <span className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
-                  {pendingKyc.length} items
+                  {pendingKyc.length} pending / {kycRows.length} total
                 </span>
               </div>
               <div className="space-y-3">
-                {pendingKyc.map((kyc) => (
-                  <div
-                    key={kyc.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-black/5 bg-[#f7f8fa] p-4"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-sm font-semibold">
-                        {getDisplayName(kyc.first_name, kyc.last_name)}
-                      </p>
-                      <p className="text-xs text-[#7d838d]">
-                        Status: unverified
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {kyc.kyc_document ? (
-                        <a
-                          href={kyc.kyc_document}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-semibold underline underline-offset-4"
+                {kycRows.map((kyc) => {
+                  const isApproved = kyc.kyc_status === true;
+                  const isUpdating = updatingKycIds.has(kyc.id);
+                  const userName = getDisplayName(kyc.first_name, kyc.last_name);
+                  const previewable = isPreviewable(kyc.kyc_document);
+
+                  return (
+                    <div
+                      key={kyc.id}
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-black/5 bg-[#f7f8fa] p-4"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold">
+                          {userName}
+                        </p>
+                        <p className="text-xs text-[#7d838d]">
+                          Status: {isApproved ? "verified" : "not verified"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {kyc.kyc_document ? (
+                          previewable ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="rounded-full"
+                              onClick={() =>
+                                setPreviewDoc({
+                                  url: kyc.kyc_document as string,
+                                  kind: getPreviewKind(
+                                    kyc.kyc_document as string,
+                                  ),
+                                  title: userName,
+                                })
+                              }
+                            >
+                              Preview document
+                            </Button>
+                          ) : (
+                            <a
+                              href={kyc.kyc_document}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-semibold underline underline-offset-4"
+                            >
+                              View document
+                            </a>
+                          )
+                        ) : (
+                          <span className="text-xs text-[#7d838d]">
+                            No document
+                          </span>
+                        )}
+                        <Button
+                          size="sm"
+                          variant={isApproved ? "default" : "outline"}
+                          className="rounded-full"
+                          onClick={() => updateKycStatus(kyc.id, true)}
+                          disabled={isUpdating}
                         >
-                          View document
-                        </a>
-                      ) : (
-                        <span className="text-xs text-[#7d838d]">
-                          No document
-                        </span>
-                      )}
-                      <Button size="sm" className="rounded-full">
-                        <Check className="mr-2 h-4 w-4" />
-                        Approve
-                      </Button>
-                      <Button size="sm" variant="outline" className="rounded-full">
-                        <X className="mr-2 h-4 w-4" />
-                        Deny
-                      </Button>
+                          <Check className="mr-2 h-4 w-4" />
+                          {isUpdating ? "Saving..." : "Approve"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={!isApproved ? "default" : "outline"}
+                          className="rounded-full"
+                          onClick={() => updateKycStatus(kyc.id, false)}
+                          disabled={isUpdating}
+                        >
+                          <X className="mr-2 h-4 w-4" />
+                          {isUpdating ? "Saving..." : "Deny"}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-                {pendingKyc.length === 0 && (
+                  );
+                })}
+                {kycRows.length === 0 && (
                   <div className="rounded-2xl border border-black/5 bg-white/90 px-4 py-6 text-sm text-[#7d838d]">
-                    No KYC submissions awaiting approval.
+                    No KYC submissions yet.
                   </div>
                 )}
               </div>
@@ -374,6 +497,42 @@ const ApprovalPage = () => {
           </div>
         )}
       </div>
+
+      <Dialog
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+      >
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+              KYC document
+            </p>
+            <DialogTitle className="text-2xl font-semibold">
+              {previewDoc?.title}
+            </DialogTitle>
+          </DialogHeader>
+          {previewDoc && (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 bg-white">
+              {previewDoc.kind === "pdf" ? (
+                <iframe
+                  src={previewDoc.url}
+                  className="h-[70vh] w-full"
+                  title="KYC document"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewDoc.url}
+                  alt="KYC document"
+                  className="h-[70vh] w-full object-contain"
+                />
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

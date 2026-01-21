@@ -10,7 +10,7 @@ const KycBanner = ({ isAdmin = false }: { isAdmin?: boolean }) => {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-black/5 bg-[#fff4f1] py-3 text-[#0c0c0c] shadow-inner shadow-black/5">
+    <div className="overflow-hidden rounded-2xl border border-orange-500/20 bg-orange-500/10 py-3 text-orange-200 shadow-inner shadow-orange-500/5">
       <div className="kyc-slide inline-block whitespace-nowrap px-6 text-sm font-semibold uppercase tracking-[0.3em]">
         KYC is unverified • KYC is unverified • KYC is unverified •
       </div>

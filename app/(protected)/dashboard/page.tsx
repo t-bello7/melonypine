@@ -1,18 +1,28 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import {
-  ArrowDownToLine,
-  ArrowUpToLine,
-  CreditCard,
-  LayoutDashboard,
-  RefreshCcw,
-  Users,
-  Wallet,
-  TrendingUp,
+  ArrowUpRight,
+  Bell,
+  FileText,
+  LayoutGrid,
+  MoreVertical,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  Send,
+  Upload,
+  Mic,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { getUserProfile } from "@/lib/supabase/user";
+import { getUserProfile, type UserProfile } from "@/lib/supabase/user";
 import Link from "next/link";
 import KycBanner from "@/components/dashboard/KycBanner";
+import { cn } from "@/lib/utils";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("en-US", {
@@ -20,352 +30,434 @@ const formatCurrency = (value: number) =>
     currency: "USD",
   }).format(value);
 
-const quickActions = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
-  { label: "Deposit", icon: ArrowDownToLine, path: "/dashboard/deposit" },
-  { label: "Withdraw", icon: ArrowUpToLine, path: "/dashboard/withdraw" },
-  { label: "Transactions", icon: RefreshCcw, path: "/dashboard/transactions" },
-  { label: "Referrals", icon: Users, path: "/dashboard/referrals" },
-  { label: "Support", icon: LayoutDashboard, path: "/dashboard/support" },
-];
-
-const marketOverview = [
-  { symbol: "AAPL", price: "$176.66", change: "+1.55%", positive: true },
-  { symbol: "MSFT", price: "$379.43", change: "-0.30%", positive: false },
-  { symbol: "GOOGL", price: "$142.76", change: "+0.88%", positive: true },
-  { symbol: "TSLA", price: "$249.98", change: "+2.36%", positive: true },
-];
+// --- Components ---
 
 const StatCard = ({
   label,
   value,
+  subValue,
+  trend,
   icon: Icon,
 }: {
   label: string;
   value: string;
-  icon: React.ElementType;
+  subValue?: string;
+  trend?: string;
+  icon?: React.ElementType;
 }) => (
-  <div className="flex flex-col gap-3 rounded-[28px] border border-black/5 bg-[#0c0c0c]/4 p-4 text-[#0c0c0c] shadow-inner shadow-black/5">
-    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#858b9a]">
-      <Icon className="h-4 w-4 text-[#0c0c0c]" />
-      {label}
+  <div className="group relative overflow-hidden rounded-[24px] border border-white/5 bg-card p-5 transition-all hover:bg-card/80">
+    <div className="flex items-start justify-between">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2 text-sm font-medium text-white/60">
+          {Icon && <Icon className="h-4 w-4" />}
+          {label}
+        </div>
+        <div className="mt-2 text-3xl font-semibold text-white">{value}</div>
+        {subValue && <div className="text-sm text-white/40">{subValue}</div>}
+      </div>
+      {trend && (
+        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+          {trend}
+        </span>
+      )}
     </div>
-    <p className="text-2xl font-semibold">{value}</p>
+
+    {/* Progress Bar Visual */}
+    <div className="mt-6 flex items-end gap-1 h-8">
+      {[...Array(20)].map((_, i) => (
+        <div
+          key={i}
+          className={cn(
+            "flex-1 rounded-t-sm transition-all duration-500",
+            i < 12 ? "bg-white/20" : "bg-white/5",
+            i === 11 && "bg-primary"
+          )}
+          style={{ height: `${Math.random() * 80 + 20}%` }}
+        />
+      ))}
+    </div>
   </div>
 );
 
-const MarketCard = ({
-  symbol,
-  price,
-  change,
-  positive,
+const InsightCard = ({
+  title,
+  subtitle,
+  value,
+  highlight,
+  className
 }: {
-  symbol: string;
-  price: string;
-  change: string;
-  positive: boolean;
+  title: string;
+  subtitle: string;
+  value: string;
+  highlight: string;
+  className?: string;
 }) => (
-  <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-white shadow-sm">
-    <div className="flex items-center justify-between text-sm text-white/80">
-      {symbol}
-      <span
-        className={`text-xs font-semibold ${
-          positive ? "text-emerald-300" : "text-rose-300"
-        }`}
-      >
-        {change}
-      </span>
-    </div>
-    <p className="text-xl font-semibold">{price}</p>
-  </div>
-);
+  <div className={cn("relative overflow-hidden rounded-[32px] p-8", className)}>
+    <div className="relative z-10 flex h-full flex-col justify-between">
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-2 rounded-full bg-black/10 px-3 py-1.5 backdrop-blur-md">
+          <Sparkles className="h-3.5 w-3.5 text-black" />
+          <span className="text-xs font-semibold text-black">{title}</span>
+        </div>
+        <ArrowUpRight className="h-5 w-5 text-black" />
+      </div>
 
-export default async function DashboardPage() {
-  const supabase = await createClient();
-  const profile = await getUserProfile(supabase);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const greetingName = profile.displayName || "Investor";
+      <div className="mt-8">
+        <p className="text-2xl font-medium leading-normal text-black/80">
+          {subtitle} <span className="font-bold text-black">{highlight}</span>
+        </p>
+        <div className="mt-4 flex items-baseline gap-1">
+          <span className="text-4xl font-bold text-black">{value}</span>
+        </div>
+      </div>
+    </div>
+
+    {/* Decorative Gradients */}
+    <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-white/20 blur-3xl" />
+    <div className="absolute -left-10 -bottom-10 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
+  </div>
+)
+
+export default function DashboardPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [walletSummary, setWalletSummary] = useState({
+    totalProfit: 0,
+    availableBalance: 0,
+    lockedBalance: 0,
+    referralProfit: 0,
+  });
+
   const toNumber = (value: unknown) =>
     typeof value === "number" ? value : Number(value ?? 0);
 
-  let depositedAmount = 0;
-  let maturedProfit = 0;
-  let activeProfit = 0;
-  let totalProfit = 0;
+  const loadUser = async (isMountedRef?: { current: boolean }) => {
+    const supabase = createClient();
+    const {
+      data: { user: authUser },
+      error: userError,
+    } = await supabase.auth.getUser();
 
-  if (user) {
-    const { data: depositedRows } = await supabase
-      .from("deposited_plans")
-      .select("amount")
-      .eq("user_id", user.id)
-      .eq("active", true);
+    if (isMountedRef && !isMountedRef.current) return;
 
-    depositedAmount =
-      depositedRows?.reduce((sum, row) => sum + toNumber(row.amount), 0) ?? 0;
+    if (userError || !authUser) {
+      setUser(null);
+      setProfile(null);
+      setWalletSummary({
+        totalProfit: 0,
+        availableBalance: 0,
+        lockedBalance: 0,
+        referralProfit: 0,
+      });
+      return;
+    }
 
-    const { data: subscriptionRows } = await supabase
-      .from("copy_trader_subscriptions")
-      .select("profit_amount, status, ends_at")
-      .eq("user_id", user.id);
+    setUser(authUser);
+    const profileData = await getUserProfile(supabase);
+    if (isMountedRef && !isMountedRef.current) return;
+    setProfile(profileData);
+  };
 
-    const now = Date.now();
-    subscriptionRows?.forEach((row) => {
-      const profit = toNumber(row.profit_amount);
-      const status = (row.status ?? "").toString().toLowerCase();
-      const endsAt = row.ends_at ? new Date(row.ends_at).getTime() : null;
-      const isMatured =
-        status === "completed" ||
-        status === "matured" ||
-        status === "closed" ||
-        (endsAt !== null && endsAt <= now);
-      const isActive =
-        status === "active" || (endsAt !== null && endsAt > now);
+  const fetchWalletSummary = async (
+    currentUser: User | null,
+    isMountedRef?: { current: boolean },
+  ) => {
+    if (!currentUser) return;
 
-      totalProfit += profit;
-      if (isMatured) {
-        maturedProfit += profit;
-      } else if (isActive) {
-        activeProfit += profit;
-      }
-    });
-  }
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("wallets")
+      .select(
+        `total_profit, balance, locked_balance, referral_profit`
+      )
+      .eq("profile_id", currentUser.id)
+      .single();
 
-  const availableBalance = depositedAmount + maturedProfit + activeProfit;
-  const withdrawableBalance = depositedAmount + maturedProfit;
-  const lockedBalance = depositedAmount + activeProfit;
+    if (isMountedRef && !isMountedRef.current) return;
 
-  const metrics = [
-    { label: "Total profit", value: formatCurrency(totalProfit), icon: TrendingUp },
-    { label: "Locked Balance", value: formatCurrency(lockedBalance), icon: CreditCard },
-    { label: "Withdrawable Amount", value: formatCurrency(withdrawableBalance), icon: Wallet },
-  ];
-  const balances = [
-    {
-      label: "Available balance",
-      value: formatCurrency(availableBalance),
-      muted: true,
-    },
-  ];
-  const ActionButton = ({
-    label,
-    icon: Icon,
-    path
-  }: {
-    label: string;
-    icon: React.ElementType;
-    path: string
-  }) => (
-    <Link href={path} className="flex flex-col items-center gap-3 rounded-2xl border border-black/5 bg-white/90 px-6 py-5 text-sm font-semibold text-[#0c0c0c] shadow-[0_18px_60px_-45px_rgba(0,0,0,0.8)] transition hover:-translate-y-0.5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7f8fa] text-[#0c0c0c] shadow-inner shadow-black/5">
-        <Icon className="h-4 w-4" />
-      </div>
-      {label}
-    </Link>
-  );
+    if (!error && data) {
+      setWalletSummary({
+        totalProfit: toNumber(data.total_profit),
+        availableBalance: toNumber(data.balance),
+        lockedBalance: toNumber(data.locked_balance),
+        referralProfit: toNumber(data.referral_profit),
+      });
+    }
+  };
+
+  useEffect(() => {
+    const isMountedRef = { current: true };
+    void loadUser(isMountedRef);
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const isMountedRef = { current: true };
+    if (user) void fetchWalletSummary(user, isMountedRef);
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [user]);
+
+  // Visual Only Data
+  const recentTransactions = [
+    { id: "#0QW87499P", user: "Nazrul Islam Raihan", message: "Hey Minimin, can you check for discrepancies?", time: "12:42 PM", image: "/placeholder-user.jpg" }
+  ]
 
   return (
-    <div className="space-y-8 text-[#0c0c0c]">
-      <KycBanner isAdmin={profile.role === "admin"} />
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_35px_90px_-60px_rgba(0,0,0,0.8)]">
-          <div className="rounded-[28px] bg-gradient-to-br from-[#121212] via-[#1b1b1b] to-[#323232] p-6 text-white">
-            <p className="text-sm uppercase tracking-[0.3em] text-white/70">
-              Account overview
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold">
-              Hello, {greetingName}
-            </h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {balances.map((balance) => (
-                <div key={balance.label}>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/60">
-                    {balance.label}
-                  </p>
-                  <p className="mt-2 text-2xl font-semibold">
-                    {balance.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+    <div className="min-h-screen space-y-6">
+      <KycBanner isAdmin={profile?.role === "admin"} />
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {metrics.map((metric) => (
-              <StatCard
-                key={metric.label}
-                label={metric.label}
-                value={metric.value}
-                icon={metric.icon}
-              />
-            ))}
-          </div>
-          <Button
-            asChild
-            className="mt-6 w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
-          >
-            <Link href="/dashboard/trade">Trade now</Link>
-          </Button>
+      {/* Header Section */}
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-1 rounded-2xl bg-card p-1">
+          {['Overview', 'Analytics', 'Companies', 'Documents'].map((tab, i) => (
+            <button
+              key={tab}
+              className={cn(
+                "rounded-xl px-5 py-2.5 text-sm font-semibold transition-all",
+                i === 0 ? "bg-primary text-black" : "text-white/60 hover:text-white"
+              )}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
 
-        <div className="rounded-[32px] border border-black/5 bg-[#0c0c0c] p-6 text-white shadow-[0_35px_90px_-60px_rgba(0,0,0,0.8)]">
+        <div className="flex flex-1 items-center justify-end gap-3 md:max-w-xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <input
+              type="text"
+              placeholder="Search Client Name or ID"
+              className="h-12 w-full rounded-2xl border border-white/5 bg-card pl-11 pr-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
+            />
+          </div>
+          <button className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/5 bg-card text-white/80 hover:bg-white/5">
+            <Bell className="h-5 w-5" />
+          </button>
+          <button className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/5 bg-card text-white/80 hover:bg-white/5">
+            <Settings className="h-5 w-5" />
+          </button>
+          <div className="h-12 w-12 overflow-hidden rounded-2xl border border-white/5">
+            {/* User Avatar Placeholder */}
+            <div className="h-full w-full bg-gradient-to-br from-primary to-primary/50" />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Grid */}
+      <div className="grid gap-6 lg:grid-cols-[2.5fr_1fr]">
+        <div className="space-y-6">
+          {/* Header Text */}
           <div className="flex items-center justify-between">
-            <p className="text-sm uppercase tracking-[0.3em] text-white/70">
-              Stock market overview
-            </p>
-            <div className="flex gap-2 text-xs">
-              <Button size="sm" variant="secondary">
-                1D
-              </Button>
-              <Button size="sm" variant="ghost" className="text-white">
-                1W
-              </Button>
-              <Button size="sm" variant="ghost" className="text-white">
-                1M
-              </Button>
+            <div>
+              <p className="text-sm text-white/40">Data Based on All Clients</p>
+              <h1 className="mt-1 text-3xl font-semibold text-white">Dashboard Overview</h1>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {marketOverview.map((stock) => (
-              <MarketCard key={stock.symbol} {...stock} />
-            ))}
+          {/* Insight Cards Carousel Area - Using CSS Grid for overlap effect if needed, but keeping simple for now */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <InsightCard
+              title="Account Insight"
+              subtitle="Last month, trading performance boosted your profit by"
+              highlight="+48.3%"
+              value={formatCurrency(walletSummary.totalProfit)}
+              className="bg-gradient-to-br from-[#e8fcc2] to-[#bbf73c] md:col-span-2 lg:col-span-1 min-h-[280px]"
+            />
+            {/* Additional Cards meant to look like a stack ideally, but simple grid for V1*/}
+            <div className="hidden rounded-[32px] border border-white/5 bg-card p-8 md:block blur-[1px] opacity-60 scale-95 origin-left">
+              <div className="flex items-start justify-between">
+                <div className="h-8 w-32 rounded-full bg-white/10" />
+                <div className="h-8 w-8 rounded-full bg-white/10" />
+              </div>
+            </div>
           </div>
 
-          <div className="mt-8 rounded-3xl bg-white/5 p-6 shadow-inner shadow-black/20">
-            <div className="flex items-center justify-between text-white/80">
-              <p className="text-sm font-semibold">Apple Inc.</p>
-              <span className="text-xs text-emerald-300">+2.26%</span>
+          {/* Metrics Row */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <StatCard
+              label="Available Balance"
+              value={formatCurrency(walletSummary.availableBalance)}
+              subValue="Auto-Processed"
+              trend="97.22%"
+            />
+            <StatCard
+              label="Locked Balance"
+              value={formatCurrency(walletSummary.lockedBalance)}
+              subValue="Pending Check"
+              icon={FileText}
+              trend="+12%"
+            />
+            <StatCard
+              label="Referral Profit"
+              value={formatCurrency(walletSummary.referralProfit)}
+              subValue="Total Earned"
+              icon={Sparkles}
+              trend="+5%"
+            />
+          </div>
+
+          {/* Large Charts Row */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-[32px] border border-white/5 bg-card p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <LayoutGrid className="h-4 w-4 text-white/40" />
+                  <span className="text-sm font-semibold text-white">Market Utilization</span>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-white/40" />
+              </div>
+
+              <div className="mt-6 flex items-end justify-between">
+                <div>
+                  <div className="text-2xl font-bold text-white">58,2%</div>
+                  <div className="text-xs text-white/40">Average Account Stats</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-white">88%</div>
+                  <div className="text-xs text-white/40">Syncs</div>
+                </div>
+              </div>
+
+              {/* Fake Chart */}
+              <div className="mt-8 flex h-24 items-end gap-1">
+                {[...Array(40)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 bg-white/10 rounded-t-[2px]"
+                    style={{ height: `${Math.sin(i / 5) * 40 + 50}%` }}
+                  />
+                ))}
+              </div>
             </div>
-            <p className="mt-2 text-3xl font-semibold">$176.66</p>
-            <div className="mt-6">
-              <div className="h-32 rounded-2xl bg-gradient-to-b from-white/15 to-transparent">
-                <div className="h-full bg-[radial-gradient(circle_at_50%_20%,rgba(255,255,255,0.2),transparent_50%)]" />
+
+            <div className="rounded-[32px] border border-white/5 bg-card p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-white/40" />
+                  <span className="text-sm font-semibold text-white">Timely Closures</span>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-white/40" />
+              </div>
+              <div className="mt-6 flex items-end justify-between">
+                <div>
+                  <div className="text-2xl font-bold text-white">88,5%</div>
+                  <div className="text-xs text-white/40">Average Account Stats</div>
+                </div>
+              </div>
+              <div className="mt-8 flex h-24 items-end gap-1">
+                {[...Array(40)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 bg-white/10 rounded-t-[2px]"
+                    style={{ height: `${Math.cos(i / 5) * 40 + 50}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Sidebar - AI Assistant */}
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col justify-between rounded-[32px] border border-white/5 bg-card p-6 min-h-[600px]">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-semibold text-white">Ai Assistant</span>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-white/40" />
+              </div>
+
+              <div className="mt-8 space-y-6">
+                {recentTransactions.map((msg, i) => (
+                  <div key={i} className="flex gap-3">
+                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white/10">
+                      {/* Avatar */}
+                      <div className="h-full w-full bg-gradient-to-tr from-blue-400 to-purple-400" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-white">{msg.user}</span>
+                        <span className="text-xs text-white/40">{msg.time}</span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-white/70">{msg.message}</p>
+
+                      {msg.id && (
+                        <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/5 px-3 py-1.5">
+                          <div className="h-5 w-5 rounded bg-gradient-to-r from-orange-400 to-yellow-400" />
+                          <span className="text-xs font-medium text-white/60">ID : {msg.id}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {/* System Response */}
+                <div className="mt-6">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-primary">CRYPTOGRAM</span>
+                    <span className="text-xs text-white/40">12:42 PM</span>
+                  </div>
+                  <p className="text-sm text-white/80">Main Deviations by Month:</p>
+                  <div className="mt-4 space-y-3">
+                    {[
+                      { label: "Jan", val: "$50.2 K" },
+                      { label: "Feb", val: "$47.9 K" },
+                      { label: "Mar", val: "$26.7 K", active: true }
+                    ].map((item) => (
+                      <div key={item.label} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className={cn("h-1.5 w-1.5 rounded-full", item.active ? "bg-primary" : "bg-white/40")} />
+                          <span className="text-white/60">{item.label} :</span>
+                        </div>
+                        <span className="font-semibold text-white">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Progress bar */}
+                  <div className="mt-4 flex h-6 w-full overflow-hidden rounded-lg bg-white/5">
+                    <div className="w-1/6 bg-primary" />
+                    <div className="flex-1 bg-gradient-to-r from-white/10 to-transparent" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Input Area */}
+            <div className="mt-auto space-y-3">
+              <div className="flex gap-2">
+                {['File', 'Image', 'Audio Chat'].map((action) => (
+                  <button key={action} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-medium text-white/60 hover:bg-white/10 hover:text-white transition-colors">
+                    {action === 'File' && <FileText className="h-3 w-3" />}
+                    {action === 'Image' && <ImageIcon className="h-3 w-3" />}
+                    {action === 'Audio Chat' && <Mic className="h-3 w-3" />}
+                    {action}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Enter your AI Assistant Request"
+                  className="flex-1 rounded-xl border border-white/5 bg-white/5 px-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
+                />
+                <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white/60 hover:bg-white/20">
+                  <Plus className="h-5 w-5" />
+                </button>
+                <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-black hover:opacity-90">
+                  <Send className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_35px_90px_-60px_rgba(0,0,0,0.8)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
-                Quick actions
-              </p>
-              <h3 className="mt-2 text-2xl font-semibold">Manage in one tap</h3>
-            </div>
-          </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {quickActions.map((action) => (
-              <ActionButton key={action.label} {...action} />
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_35px_90px_-60px_rgba(0,0,0,0.8)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
-                Market sentiment
-              </p>
-              <h3 className="mt-2 text-2xl font-semibold">Fear & Greed Index</h3>
-            </div>
-            <span className="rounded-full bg-[#fff4de] px-3 py-1 text-xs font-semibold text-[#d28a00]">
-              Neutral
-            </span>
-          </div>
-          <div className="mt-6">
-            <div className="h-3 rounded-full bg-[#f1f3f6]">
-              <div className="h-3 w-1/2 rounded-full bg-[#0c0c0c]" />
-            </div>
-            <div className="mt-3 flex justify-between text-xs text-[#7d838d]">
-              <span>Extreme fear</span>
-              <span>Extreme greed</span>
-            </div>
-          </div>
-          <div className="mt-8 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">Top movers</span>
-              <span className="text-xs text-[#7d838d]">Updated 2m ago</span>
-            </div>
-            <div className="space-y-3">
-              {[
-                { token: "DOGE", change: "+7.1%" },
-                { token: "AVAX", change: "+4.6%" },
-                { token: "DOT", change: "-2.3%" },
-              ].map((asset) => (
-                <div
-                  key={asset.token}
-                  className="flex items-center justify-between rounded-2xl border border-black/5 bg-[#f7f8fa] px-4 py-3 text-sm font-semibold"
-                >
-                  <span>{asset.token}</span>
-                  <span
-                    className={
-                      asset.change.startsWith("+")
-                        ? "text-emerald-600"
-                        : "text-rose-500"
-                    }
-                  >
-                    {asset.change}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_35px_90px_-60px_rgba(0,0,0,0.8)]">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
-              Recent transactions
-            </p>
-            <h3 className="mt-2 text-2xl font-semibold">Your latest activity</h3>
-          </div>
-          <Button variant="outline" className="rounded-full">
-            View all
-          </Button>
-        </div>
-        <div className="overflow-hidden rounded-[24px] border border-black/5">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#f7f8fa] text-xs font-semibold uppercase tracking-[0.3em] text-[#878c9b]">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Amount</th>
-                <th className="px-4 py-3 font-semibold">Date</th>
-                <th className="px-4 py-3 font-semibold">Type</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white text-[#0c0c0c]">
-              {recentTransactions.map((tx) => (
-                <tr
-                  key={`${tx.amount}-${tx.date}`}
-                  className="border-t border-black/5 transition hover:bg-[#f9fafb]"
-                >
-                  <td className="px-4 py-4 font-semibold">{tx.amount}</td>
-                  <td className="px-4 py-4 text-[#4b4f5c]">{tx.date}</td>
-                  <td className="px-4 py-4">{tx.type}</td>
-                  <td className="px-4 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        tx.status === "Completed"
-                          ? "bg-[#e8f8ec] text-emerald-600"
-                          : "bg-[#fff4de] text-[#d28a00]"
-                      }`}
-                    >
-                      {tx.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div> */}
     </div>
   );
 }

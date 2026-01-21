@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SideBar } from "@/components/layout";
+import TopNav from "@/components/layout/TopNav";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,11 +27,12 @@ type ProfileState = {
 const DashboardShell = ({ children }: { children: React.ReactNode }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingKyc, setIsUploadingKyc] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [avatarUploadError, setAvatarUploadError] = useState("");
   const [kycUploadError, setKycUploadError] = useState("");
+  const [profileSaveError, setProfileSaveError] = useState("");
   const { setKycStatus } = useKycStatus();
   const [profile, setProfile] = useState<ProfileState>({
     firstName: "",
@@ -95,10 +96,49 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
       }
 
       onUploaded(publicUrlData.publicUrl);
-    } catch (error) {
+    } catch {
       setError("Upload failed. Please try again.");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (isSavingProfile) return;
+    setIsSavingProfile(true);
+    setProfileSaveError("");
+
+    try {
+      const supabase = createClient();
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        setProfileSaveError("Unable to confirm your session. Please try again.");
+        return;
+      }
+
+      const kycDocument = profile.kycDocument.trim();
+      const profilePicture = profile.profilePicture.trim();
+      console.log("Saving profile with KYC document:", kycDocument);
+      const payload = {
+        first_name: profile.firstName.trim(),
+        last_name: profile.lastName.trim(),
+        kyc_document: kycDocument || null,
+        profile_picture: profilePicture || null,
+      };
+      const { error } = await supabase
+        .from("profiles")
+        .update(payload)
+        .eq("id", userData.user.id);
+      if (error) {
+        setProfileSaveError("Unable to save profile changes.");
+        return;
+      }
+      setIsEditingProfile(false);
+    } catch {
+      setProfileSaveError("Unable to save profile changes.");
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -172,46 +212,20 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [setKycStatus]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col gap-4 text-[#0c0c0c] lg:flex-row lg:gap-6">
-      <div className="flex items-center justify-between px-4 pt-4 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setIsMobileNavOpen(true)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-black/10 bg-white text-[#0c0c0c] shadow-sm"
-        >
-          <span className="sr-only">Open menu</span>
-          <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5">
-            <path
-              d="M4 7h16M4 12h16M4 17h16"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      </div>
-
-      {isMobileNavOpen && (
-        <button
-          type="button"
-          onClick={() => setIsMobileNavOpen(false)}
-          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
-          aria-label="Close navigation"
-        />
-      )}
-
-      <SideBar
+    <div className="flex min-h-screen w-full flex-col text-white">
+      <TopNav
         profile={profile}
         onProfileClick={() => setIsProfileOpen(true)}
-        mobileOpen={isMobileNavOpen}
-        onMobileClose={() => setIsMobileNavOpen(false)}
       />
-      <div className="min-w-0 flex-1 rounded-[32px] border border-black/5 bg-white/80 p-4 shadow-[0_35px_80px_-55px_rgba(0,0,0,0.8)] backdrop-blur-sm sm:p-6">
-        {children}
-      </div>
+
+      <main className="flex-1 w-full p-4 lg:p-8">
+        <div className="min-w-0 flex-1 rounded-[32px] border border-white/5 bg-card/80 p-4 shadow-[0_35px_80px_-55px_rgba(0,0,0,0.8)] backdrop-blur-sm sm:p-6">
+          {children}
+        </div>
+      </main>
 
       <Dialog
         open={isProfileOpen}
@@ -232,8 +246,8 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="mt-2 flex items-center gap-4 rounded-[24px] border border-black/5 bg-[#f7f8fa] p-4">
-            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#dfff3f] via-[#c5f63b] to-[#0c0c0c] text-base font-semibold text-[#0c0c0c]">
+          <div className="mt-2 flex items-center gap-4 rounded-[24px] border border-white/5 bg-white/5 p-4">
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-primary/80 to-background text-base font-semibold text-black">
               {profile.profilePicture ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -246,8 +260,8 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0c0c0c]">
-                {profile.fullName }
+              <p className="text-sm font-semibold text-white">
+                {profile.fullName}
               </p>
               {profile.role !== "admin" && (
                 <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
@@ -323,26 +337,6 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
                     className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
                   />
                 </label>
-                <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
-                  KYC status
-                  <select
-                    value={profile.kycStatus ? "verified" : "pending"}
-                    onChange={(event) =>
-                      setProfile((prev) => {
-                        const nextStatus = event.target.value === "verified";
-                        setKycStatus(nextStatus);
-                        return {
-                          ...prev,
-                          kycStatus: nextStatus,
-                        };
-                      })
-                    }
-                    className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
-                  >
-                    <option value="pending">Not verified</option>
-                    <option value="verified">Verified</option>
-                  </select>
-                </label>
                 {profile.role !== "admin" &&
                   !profile.kycStatus &&
                   renderKycDocumentInput()}
@@ -354,7 +348,7 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
                     Profile picture
                   </p>
                   <div className="mt-2 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#dfff3f] via-[#c5f63b] to-[#0c0c0c] text-xs font-semibold text-[#0c0c0c]">
+                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-primary/80 to-background text-xs font-semibold text-black">
                       {profile.profilePicture ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -397,7 +391,7 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
                         {profile.kycStatus ? "Verified" : "Not verified"}
                       </p>
                     </div>
-                    {!profile.kycStatus && renderKycDocumentInput()}
+                    {!profile.kycStatus}
                     <div className="rounded-[20px] border border-black/5 bg-white px-4 py-3 text-sm">
                       <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
                         KYC document
@@ -425,15 +419,23 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
 
           <div className="mt-6 flex flex-wrap gap-3">
             {isEditingProfile ? (
-              <Button
-                className="flex-1 rounded-full bg-[#0c0c0c] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#111]"
-                onClick={() => setIsEditingProfile(false)}
-              >
-                Save
-              </Button>
+              <>
+                <Button
+                  className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-black shadow-sm hover:opacity-90"
+                  onClick={handleSaveProfile}
+                  disabled={isSavingProfile}
+                >
+                  {isSavingProfile ? "Saving..." : "Save"}
+                </Button>
+                {profileSaveError && (
+                  <p className="basis-full text-sm font-medium text-red-600">
+                    {profileSaveError}
+                  </p>
+                )}
+              </>
             ) : (
               <Button
-                className="flex-1 rounded-full bg-[#0c0c0c] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#111]"
+                className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-black shadow-sm hover:opacity-90"
                 onClick={() => setIsEditingProfile(true)}
               >
                 Edit

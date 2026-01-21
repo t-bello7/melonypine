@@ -74,6 +74,12 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
+const formatTierLabel = (tier: string) => {
+  const normalized = tier.trim().toLowerCase();
+  if (normalized.includes("growth")) return "pro";
+  return tier;
+};
+
 const MyTrade = () => {
   const [data, setData] = useState<TradeResponse | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -129,8 +135,6 @@ const MyTrade = () => {
         .eq("user_id", user.id)
         .eq("status", "active")
         .order("started_at", { ascending: false });
-
-        console.log("Fetched subscriptions:", subscriptions);
       if (!isMounted) return;
 
       if (error) {
@@ -403,7 +407,7 @@ const MyTrade = () => {
                 </div>
                 <div className="mt-2 flex justify-between text-xs text-white/60">
                   <span className="rounded-full border border-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.3em] text-white/80">
-                    {trade.tier}
+                    {formatTierLabel(trade.tier)}
                   </span>
                   <span>Open {trade.duration}</span>
                 </div>

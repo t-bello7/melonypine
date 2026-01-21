@@ -8,7 +8,7 @@ export default function Loading() {
       <div className="relative flex items-center justify-center">
         <div className="h-20 w-20 rounded-full border-4 border-[#dfff3f] border-t-transparent animate-spin-slow" />
         <div className="absolute">
-          <LogoMark className="h-12 w-12" width={48} height={48} />
+          <LogoMark className="h-12 w-12" width={48} height={48} mode="dark" />
         </div>
       </div>
       <style jsx>{`

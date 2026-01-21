@@ -30,7 +30,7 @@ export default function Page() {
             <CardFooter className="flex flex-col items-stretch gap-4 pt-0">
               <p className="text-sm text-muted-foreground">
                 Ready to access your dashboard? Jump into your account to start
-                exploring Capital Catalyst.
+                exploring Cryptogram.
               </p>
               <Button
                 asChild

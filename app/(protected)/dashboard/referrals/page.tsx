@@ -113,11 +113,11 @@ const ReferralPage = () => {
         }
         return;
       }
-      
+
       const referredIds = referralRows.map((row) => row.referred_id);
       let profileMap = new Map<string, { first_name: string | null }>();
       if (referredIds.length > 0) {
-          const { data: referredProfiles } = await supabase
+        const { data: referredProfiles } = await supabase
           .from("profiles")
           .select("id, first_name")
           .in("id", referredIds);
@@ -166,7 +166,7 @@ const ReferralPage = () => {
           </h2>
           <p className="mt-2 text-sm text-white/80">
             Send your unique link or code to fellow investors and earn bonuses
-            when they join Capital Catalyst.
+            when they join Cryptogram.
           </p>
         </div>
 

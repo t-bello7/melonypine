@@ -109,7 +109,6 @@ const TransactionsPage = () => {
     () => transactions.filter((tx) => tx.category === activeTab),
     [activeTab],
   );
-
   return (
     <div className="space-y-8 text-[#0c0c0c]">
       <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_30px_80px_-60px_rgba(0,0,0,0.8)]">

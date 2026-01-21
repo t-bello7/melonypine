@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-
+ 
 export type UserProfile = {
   firstName: string;
   lastName: string;
@@ -12,14 +12,13 @@ export type UserProfile = {
   profilePicture: string;
 };
 
-const buildProfile = (user: User | null, profileData?: { role?: string; kycStatus?: boolean; kycDocument?: string; profilePicture?: string }): UserProfile => {
+const buildProfile = (user: User | null, profileData?: {first_name?: string; last_name?: string; role?: string; kycStatus?: boolean; kycDocument?: string; profilePicture?: string }): UserProfile => {
   const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
-
-  const firstName =
+  const firstName = profileData?.first_name ||
     (metadata.first_name as string | undefined) ||
     (metadata.firstName as string | undefined) ||
     "";
-  const lastName =
+  const lastName = profileData?.last_name ||
     (metadata.last_name as string | undefined) ||
     (metadata.lastName as string | undefined) ||
     "";
@@ -56,17 +55,22 @@ export const getUserProfile = async (
   let kycStatus = false;
   let kycDocument = "";
   let profilePicture = "";
+  let firstName = "";
+  let lastName = "";
 
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role_name, kyc_status, kyc_document, profile_picture")
+      .select("role_name, kyc_status, kyc_document, profile_picture, first_name, last_name")
       .eq("id", user.id)
       .single();
+    
     role = profile?.role_name ?? "investor";
     kycStatus = profile?.kyc_status ?? false;
     kycDocument = profile?.kyc_document ?? "";
     profilePicture = profile?.profile_picture ?? "";
+    firstName = profile?.first_name ?? "";    
+    lastName = profile?.last_name ?? "";
   }
   if (error) {
     return buildProfile(null);
@@ -77,6 +81,8 @@ export const getUserProfile = async (
     kycStatus,
     kycDocument,
     profilePicture,
+    first_name: firstName,
+    last_name: lastName,
   });
 };
 

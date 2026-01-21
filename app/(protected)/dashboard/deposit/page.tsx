@@ -20,22 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/use-toast";
 
 type RecentActivityItem = {
   amount: number | string;
   method: string;
   time: string;
   status: string;
-};
-
-type Plan = {
-  id: string;
-  name: string;
-  minAmount: number;
-  maxAmount: number;
-  roi: string;
-  duration: string;
-  support: string;
 };
 
 type PaymentMethod = {
@@ -48,8 +39,6 @@ type PaymentMethod = {
 };
 
 type AdminModalType =
-  | "plan-add"
-  | "plan-edit"
   | "method-add"
   | "method-edit"
   | null;
@@ -60,6 +49,13 @@ const formatCurrency = (value: number) =>
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(value);
+
+const sanitizeAmountInput = (value: string) => {
+  const normalized = value.replace(/[^\d.]/g, "");
+  const [whole, ...rest] = normalized.split(".");
+  if (rest.length === 0) return whole;
+  return `${whole}.${rest.join("")}`;
+};
 
 const DepositPage = () => {
   const [recentActivity, setRecentActivity] = useState<RecentActivityItem[]>(
@@ -72,29 +68,25 @@ const DepositPage = () => {
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [isLoadingMethods, setIsLoadingMethods] = useState(true);
   const [methodsError, setMethodsError] = useState("");
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
-  const [planError, setPlanError] = useState("");
-  const [planActionError, setPlanActionError] = useState("");
   const [methodActionError, setMethodActionError] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState("");
   const [amountInput, setAmountInput] = useState("");
+  const [amountHasInvalidChars, setAmountHasInvalidChars] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAmountWarningOpen, setIsAmountWarningOpen] = useState(false);
+  const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [evidenceFileName, setEvidenceFileName] = useState("");
+  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
+  const [evidenceError, setEvidenceError] = useState("");
   const [adminModalType, setAdminModalType] = useState<AdminModalType>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isSavingPlan, setIsSavingPlan] = useState(false);
   const [isSavingMethod, setIsSavingMethod] = useState(false);
-  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [editingMethodId, setEditingMethodId] = useState<string | null>(null);
-  const [planForm, setPlanForm] = useState({
-    name: "",
-    minAmount: "",
-    maxAmount: "",
-    roi: "",
-    duration: "",
-    support: "",
-  });
+  const [isDeleteMethodOpen, setIsDeleteMethodOpen] = useState(false);
+  const [deleteMethodTarget, setDeleteMethodTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [methodForm, setMethodForm] = useState({
     name: "",
     label: "",
@@ -103,22 +95,16 @@ const DepositPage = () => {
     address: "",
   });
   const [copied, setCopied] = useState(false);
-  const selectedPlanData = useMemo(
-    () => plans.find((plan) => plan.name === selectedPlan) ?? plans[0],
-    [selectedPlan],
-  );
-  const minAmount = selectedPlanData?.minAmount ?? 0;
-  const maxAmount = selectedPlanData?.maxAmount ?? 0;
+  const minAmount = 200;
   const parsedAmount = useMemo(() => Number(amountInput), [amountInput]);
   const amountError = useMemo(() => {
+    if (amountHasInvalidChars) return "Use numbers only.";
     if (amountInput === "") return "";
-    if (Number.isNaN(parsedAmount)) return "Enter a valid amount.";
+    if (Number.isNaN(amountInput)) return "Enter a valid amount.";
     if (parsedAmount < minAmount)
       return `Minimum amount is ${formatCurrency(minAmount)}.`;
-    if (parsedAmount > maxAmount)
-      return `Maximum amount is ${formatCurrency(maxAmount)}.`;
     return "";
-  }, [amountInput, parsedAmount, minAmount, maxAmount]);
+  }, [amountHasInvalidChars, amountInput, parsedAmount, minAmount]);
   const formattedAmount = useMemo(() => {
     if (!amountInput || amountError) return "";
     return new Intl.NumberFormat("en-US", {
@@ -197,6 +183,15 @@ const DepositPage = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isModalOpen) {
+      setEvidenceUrl("");
+      setEvidenceFileName("");
+      setEvidenceError("");
+      setIsUploadingEvidence(false);
+    }
+  }, [isModalOpen]);
+
   const formatStatus = (status?: string | null) => {
     const normalized = (status ?? "pending").toLowerCase();
     return `${normalized[0]?.toUpperCase() ?? ""}${normalized.slice(1)}`;
@@ -221,7 +216,6 @@ const DepositPage = () => {
       data: { user },
       error: userError,
     } = await supabase.auth.getUser();
-
     if (isMountedRef && !isMountedRef.current) return;
 
     if (userError || !user) {
@@ -267,12 +261,16 @@ const DepositPage = () => {
   }, []);
 
   const handlePaymentDone = async () => {
-    if (amountError || !selectedPlanData || !selectedPayment) {
-      setPaymentError("Please select a plan and payment method.");
+    if (amountError || !selectedPayment) {
+      setPaymentError("Please select a payment method.");
       return;
     }
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setPaymentError("Enter a valid amount.");
+      return;
+    }
+    if (!evidenceUrl) {
+      setPaymentError("Upload payment evidence to continue.");
       return;
     }
 
@@ -294,11 +292,12 @@ const DepositPage = () => {
       .from("transactions")
       .insert({
         user_id: user.id,
+        profile_id: user.id,
         type: "deposit",
         amount: parsedAmount,
         payment_mode: selectedPayment.name,
         status: "pending",
-        plan_id: selectedPlanData.id,
+        reference: evidenceUrl,
       })
       .select("id")
       .single();
@@ -309,146 +308,41 @@ const DepositPage = () => {
       return;
     }
 
-    const { error: planError } = await supabase
-      .from("deposited_plans")
-      .insert({
-        user_id: user.id,
-        plan_id: selectedPlanData.id,
-        transaction_id: transaction?.id,
-        amount: parsedAmount,
-        active: false,
-        name: selectedPlanData.name,
-        duration: selectedPlanData.duration,
-      });
+    const { data: existingProfileMethod, error: profileMethodLookupError } =
+      await supabase
+        .from("profiles_methods")
+        .select("profile_id")
+        .eq("profile_id", user.id)
+        .eq("method_id", selectedPayment.id)
+        .maybeSingle();
 
-    if (planError) {
-      setPaymentError("Unable to record the deposited plan. Please try again.");
-      setIsSubmittingPayment(false);
-      return;
+    if (profileMethodLookupError) {
+      toast({
+        variant: "destructive",
+        title: "Method check failed",
+        description: "Unable to check profile method usage.",
+      });
+    } else if (!existingProfileMethod) {
+      const { error: profileMethodError } = await supabase
+        .from("profiles_methods")
+        .insert({
+          profile_id: user.id,
+          method_id: selectedPayment.id,
+        });
+
+      if (profileMethodError) {
+        toast({
+          variant: "destructive",
+          title: "Method save failed",
+          description: "Unable to record profile method usage.",
+        });
+      }
     }
 
     await loadRecentActivity();
     setIsSubmittingPayment(false);
     setIsModalOpen(false);
   };
-
-  const loadPlans = async (isMountedRef?: { current: boolean }) => {
-    setIsLoadingPlans(true);
-    setPlanError("");
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("user_plans")
-      .select("id, name, min_amount, max_amount, roi, duration, support")
-      .order("min_amount", { ascending: true });
-
-    if (isMountedRef && !isMountedRef.current) return;
-
-    if (error) {
-      setPlanError("Unable to load plans.");
-      setPlans([]);
-      setIsLoadingPlans(false);
-      return;
-    }
-
-    const normalized =
-      data?.map((plan) => ({
-        id: String(plan.id),
-        name: plan.name ?? "",
-        minAmount: Number(plan.min_amount ?? 0),
-        maxAmount: Number(plan.max_amount ?? 0),
-        roi: plan.roi ?? "",
-        duration: plan.duration ?? "",
-        support: plan.support ?? "",
-      })) ?? [];
-    setPlans(normalized);
-    if (!selectedPlan && normalized[0]) {
-      setSelectedPlan(normalized[0].name);
-      setAmountInput(String(normalized[0].minAmount));
-    }
-    setIsLoadingPlans(false);
-  };
-
-  useEffect(() => {
-    const isMountedRef = { current: true };
-    void loadPlans(isMountedRef);
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  const openAddPlanModal = () => {
-    setPlanActionError("");
-    setEditingPlanId(null);
-    setPlanForm({
-      name: "",
-      minAmount: "",
-      maxAmount: "",
-      roi: "",
-      duration: "",
-      support: "",
-    });
-    setAdminModalType("plan-add");
-  };
-
-  const openEditPlanModal = (plan: Plan) => {
-    setPlanActionError("");
-    setEditingPlanId(plan.id);
-    setPlanForm({
-      name: plan.name,
-      minAmount: String(plan.minAmount),
-      maxAmount: String(plan.maxAmount),
-      roi: plan.roi,
-      duration: plan.duration,
-      support: plan.support,
-    });
-    setAdminModalType("plan-edit");
-  };
-
-  const handleSavePlan = async () => {
-    const minValue = Number(planForm.minAmount);
-    const maxValue = Number(planForm.maxAmount);
-    if (!planForm.name.trim()) {
-      setPlanActionError("Plan name is required.");
-      return;
-    }
-    if (Number.isNaN(minValue) || Number.isNaN(maxValue)) {
-      setPlanActionError("Enter valid min and max amounts.");
-      return;
-    }
-    if (minValue > maxValue) {
-      setPlanActionError("Minimum amount cannot exceed maximum amount.");
-      return;
-    }
-
-    setPlanActionError("");
-    setIsSavingPlan(true);
-    const supabase = createClient();
-    const payload = {
-      name: planForm.name.trim(),
-      min_amount: minValue,
-      max_amount: maxValue,
-      roi: planForm.roi.trim(),
-      duration: planForm.duration.trim(),
-      support: planForm.support.trim(),
-    };
-
-    const { error } =
-      adminModalType === "plan-edit" && editingPlanId
-        ? await supabase.from("user_plans").update(payload).eq("id", editingPlanId)
-        : await supabase.from("user_plans").insert(payload);
-
-    if (error) {
-      setPlanActionError("Unable to save plan. Please try again.");
-      setIsSavingPlan(false);
-      return;
-    }
-
-    await loadPlans();
-    setIsSavingPlan(false);
-    setAdminModalType(null);
-  };
-
-
 
   const openAddMethodModal = () => {
     setMethodActionError("");
@@ -502,22 +396,53 @@ const DepositPage = () => {
       return;
     }
 
+    toast({
+      title:
+        adminModalType === "method-edit"
+          ? "Payment method updated"
+          : "Payment method added",
+      description:
+        adminModalType === "method-edit"
+          ? "Your changes have been saved."
+          : "The payment method is ready to use.",
+    });
     await loadMethods();
     setIsSavingMethod(false);
     setAdminModalType(null);
   };
 
-  const handleDeleteMethod = async (methodId: string) => {
-    const confirmed = window.confirm("Delete this payment method?");
-    if (!confirmed) return;
+  const handleDeleteMethod = (methodId: string, methodName: string) => {
+    setMethodActionError("");
+    setDeleteMethodTarget({ id: methodId, name: methodName });
+    setIsDeleteMethodOpen(true);
+  };
+
+  const confirmDeleteMethod = async () => {
+    if (!deleteMethodTarget) return;
     setMethodActionError("");
     const supabase = createClient();
-    const { error } = await supabase.from("methods").delete().eq("id", methodId);
+    const { error } = await supabase
+      .from("methods")
+      .delete()
+      .eq("id", deleteMethodTarget.id);
     if (error) {
       setMethodActionError("Unable to delete payment method.");
+      toast({
+        variant: "destructive",
+        title: "Delete failed",
+        description: "Unable to delete payment method.",
+      });
       return;
     }
-    setMethods((prev) => prev.filter((method) => method.id !== methodId));
+    setMethods((prev) =>
+      prev.filter((method) => method.id !== deleteMethodTarget.id),
+    );
+    toast({
+      title: "Payment method deleted",
+      description: "The payment method has been removed.",
+    });
+    setIsDeleteMethodOpen(false);
+    setDeleteMethodTarget(null);
   };
 
   const handleCopy = async () => {
@@ -525,6 +450,70 @@ const DepositPage = () => {
     await navigator.clipboard.writeText(paymentAddress);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  const handleContinueToPayment = () => {
+    if (amountError || !amountInput || parsedAmount < minAmount) {
+      setIsAmountWarningOpen(true);
+      return;
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleEvidenceUpload = async (file: File) => {
+    const allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
+    const maxBytes = 3 * 1024 * 1024;
+    if (!allowedTypes.includes(file.type)) {
+      setEvidenceError("Allowed types: JPEG, PNG, PDF.");
+      return;
+    }
+    if (file.size > maxBytes) {
+      setEvidenceError("File must be 3MB or less.");
+      return;
+    }
+
+    setEvidenceError("");
+    setPaymentError("");
+    setIsUploadingEvidence(true);
+    setEvidenceFileName(file.name);
+    setEvidenceUrl("");
+
+    try {
+      const supabase = createClient();
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        setEvidenceError("Unable to confirm your session. Please try again.");
+        return;
+      }
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `${userData.user.id}/deposit-evidence/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("kyc-and-profile-pic")
+        .upload(filePath, file, { upsert: false });
+
+      if (uploadError) {
+        setEvidenceError(uploadError.message);
+        return;
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from("kyc-and-profile-pic")
+        .getPublicUrl(filePath);
+      if (!publicUrlData?.publicUrl) {
+        setEvidenceError(
+          "Upload succeeded, but the file URL could not be retrieved.",
+        );
+        return;
+      }
+
+      setEvidenceUrl(publicUrlData.publicUrl);
+    } catch (error) {
+      setEvidenceError("Upload failed. Please try again.");
+    } finally {
+      setIsUploadingEvidence(false);
+    }
   };
 
   return (
@@ -554,15 +543,22 @@ const DepositPage = () => {
                 placeholder="Enter amount"
                 value={amountInput}
                 min={minAmount}
-                max={maxAmount}
-                onChange={(event) => setAmountInput(event.target.value)}
+                inputMode="decimal"
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  const dotMatches = nextValue.match(/\./g) ?? [];
+                  const hasInvalidChars =
+                    /[^0-9.]/.test(nextValue) || dotMatches.length > 1;
+                  setAmountHasInvalidChars(hasInvalidChars);
+                  setAmountInput(sanitizeAmountInput(nextValue));
+                }}
                 className="w-full border-none bg-transparent text-lg placeholder:text-[#b1b6c4] focus:outline-none"
               />
               <div className="flex items-center justify-between text-xs text-[#7d838d]">
                 <span>
                   {formattedAmount
                     ? `Selected: ${formattedAmount}`
-                    : `Min: ${formatCurrency(minAmount)} · Max: ${formatCurrency(maxAmount)}`}
+                    : `Min: ${formatCurrency(minAmount)}`}
                 </span>
                 <span>No fees applied</span>
               </div>
@@ -630,7 +626,7 @@ const DepositPage = () => {
                               type="button"
                               onClick={(event) => {
                                 event.stopPropagation();
-                                void handleDeleteMethod(method.id);
+                                handleDeleteMethod(method.id, method.name);
                               }}
                               className="rounded-full border border-black/10 bg-white p-1 text-[#0c0c0c] transition hover:-translate-y-0.5"
                               aria-label={`Delete ${method.name}`}
@@ -687,7 +683,7 @@ const DepositPage = () => {
 
         <Button
           className="mt-8 w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleContinueToPayment}
         >
           Continue to payment <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
@@ -760,7 +756,7 @@ const DepositPage = () => {
       </div>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
               Payment details
@@ -789,7 +785,9 @@ const DepositPage = () => {
                 {selectedMethod} address
               </p>
               <div className="mt-3 flex items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-3 text-sm font-semibold text-[#0c0c0c] shadow-inner shadow-black/5">
-                <span className="truncate">{paymentAddress || "—"}</span>
+                <span className="min-w-0 flex-1 break-all">
+                  {paymentAddress || "—"}
+                </span>
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -802,10 +800,62 @@ const DepositPage = () => {
             </div>
           </div>
 
+          <div className="mt-6 space-y-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+                Payment evidence
+              </p>
+              <p className="mt-2 text-sm text-[#7d838d]">
+                Upload a screenshot or receipt to verify your deposit.
+              </p>
+            </div>
+            <label className="flex flex-col gap-2 rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm font-semibold text-[#0c0c0c] shadow-inner shadow-black/5">
+              <span>Evidence file</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,application/pdf"
+                disabled={isUploadingEvidence}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  void handleEvidenceUpload(file);
+                }}
+                className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs text-[#0c0c0c]"
+              />
+              <div className="flex items-center justify-between text-xs text-[#7d838d]">
+                <span>
+                  {isUploadingEvidence
+                    ? "Uploading..."
+                    : evidenceFileName || "No file selected"}
+                </span>
+                <span>Max 3MB</span>
+              </div>
+            </label>
+            {evidenceUrl ? (
+              <a
+                href={evidenceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-semibold text-[#0c0c0c] underline-offset-4 hover:underline"
+              >
+                View uploaded evidence
+              </a>
+            ) : (
+              <p className="text-xs text-[#7d838d]">
+                Upload required to enable payment confirmation.
+              </p>
+            )}
+            {evidenceError && (
+              <p className="text-xs font-semibold text-rose-500">
+                {evidenceError}
+              </p>
+            )}
+          </div>
+
           <Button
             className="mt-6 w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
             onClick={handlePaymentDone}
-            disabled={isSubmittingPayment}
+            disabled={isSubmittingPayment || isUploadingEvidence || !evidenceUrl}
           >
             {isSubmittingPayment ? "Saving..." : "Payment done"}
           </Button>
@@ -814,6 +864,31 @@ const DepositPage = () => {
               {paymentError}
             </p>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAmountWarningOpen} onOpenChange={setIsAmountWarningOpen}>
+        <DialogContent className="max-w-md border border-amber-200 bg-amber-50">
+          <DialogHeader>
+            <p className="text-xs uppercase tracking-[0.3em] text-amber-700">
+              Action required
+            </p>
+            <DialogTitle className="text-2xl font-semibold text-amber-900">
+              Enter a valid amount
+            </DialogTitle>
+          </DialogHeader>
+          <p className="mt-2 text-sm text-amber-800">
+            Please enter an amount above {formatCurrency(minAmount)} and select
+            a payment method to continue.
+          </p>
+          <div className="mt-6 flex justify-end">
+            <Button
+              className="rounded-full bg-amber-500 px-5 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-400"
+              onClick={() => setIsAmountWarningOpen(false)}
+            >
+              Close
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -831,120 +906,14 @@ const DepositPage = () => {
               Admin tools
             </p>
             <DialogTitle className="text-2xl font-semibold">
-              {adminModalType === "plan-add"
-                ? "Add plan"
-                : adminModalType === "plan-edit"
-                  ? "Edit plan"
-                  : adminModalType === "method-add"
-                    ? "Add payment method"
-                    : "Edit payment method"}
+              {adminModalType === "method-add"
+                ? "Add payment method"
+                : "Edit payment method"}
             </DialogTitle>
           </DialogHeader>
 
-          {adminModalType === "plan-add" || adminModalType === "plan-edit" ? (
-            <div className="mt-2 space-y-4">
-              <label className="flex flex-col gap-2 text-sm font-semibold">
-                Plan name
-                <input
-                  type="text"
-                  value={planForm.name}
-                  onChange={(event) =>
-                    setPlanForm((prev) => ({
-                      ...prev,
-                      name: event.target.value,
-                    }))
-                  }
-                  className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                />
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-2 text-sm font-semibold">
-                  Min amount
-                  <input
-                    type="number"
-                    value={planForm.minAmount}
-                    onChange={(event) =>
-                      setPlanForm((prev) => ({
-                        ...prev,
-                        minAmount: event.target.value,
-                      }))
-                    }
-                    className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-semibold">
-                  Max amount
-                  <input
-                    type="number"
-                    value={planForm.maxAmount}
-                    onChange={(event) =>
-                      setPlanForm((prev) => ({
-                        ...prev,
-                        maxAmount: event.target.value,
-                      }))
-                    }
-                    className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                  />
-                </label>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-2 text-sm font-semibold">
-                  ROI
-                  <input
-                    type="text"
-                    value={planForm.roi}
-                    onChange={(event) =>
-                      setPlanForm((prev) => ({
-                        ...prev,
-                        roi: event.target.value,
-                      }))
-                    }
-                    className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-semibold">
-                  Duration
-                  <input
-                    type="text"
-                    value={planForm.duration}
-                    onChange={(event) =>
-                      setPlanForm((prev) => ({
-                        ...prev,
-                        duration: event.target.value,
-                      }))
-                    }
-                    className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                  />
-                </label>
-              </div>
-              <label className="flex flex-col gap-2 text-sm font-semibold">
-                Support
-                <input
-                  type="text"
-                  value={planForm.support}
-                  onChange={(event) =>
-                    setPlanForm((prev) => ({
-                      ...prev,
-                      support: event.target.value,
-                    }))
-                  }
-                  className="rounded-2xl border border-black/10 px-4 py-3 text-sm"
-                />
-              </label>
-              {planActionError ? (
-                <p className="text-sm font-semibold text-rose-500">
-                  {planActionError}
-                </p>
-              ) : null}
-              <Button
-                className="w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
-                onClick={handleSavePlan}
-                disabled={isSavingPlan}
-              >
-                {isSavingPlan ? "Saving..." : "Save plan"}
-              </Button>
-            </div>
-          ) : (
+          {(adminModalType === "method-add" ||
+            adminModalType === "method-edit") && (
             <div className="mt-2 space-y-4">
               <label className="flex flex-col gap-2 text-sm font-semibold">
                 Method name
@@ -1034,6 +1003,51 @@ const DepositPage = () => {
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isDeleteMethodOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsDeleteMethodOpen(false);
+            setDeleteMethodTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+              Confirm delete
+            </p>
+            <DialogTitle className="text-2xl font-semibold">
+              Delete payment method
+            </DialogTitle>
+          </DialogHeader>
+          <p className="mt-2 text-sm text-[#4b4f5c]">
+            Are you sure you want to delete{" "}
+            <span className="font-semibold text-[#0c0c0c]">
+              {deleteMethodTarget?.name ?? "this method"}
+            </span>
+            ?
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button
+              className="flex-1 rounded-full bg-[#f2f3f7] px-4 py-2 text-sm font-semibold text-[#0c0c0c] hover:bg-[#e5e7eb]"
+              onClick={() => {
+                setIsDeleteMethodOpen(false);
+                setDeleteMethodTarget(null);
+              }}
+            >
+              No, keep
+            </Button>
+            <Button
+              className="flex-1 rounded-full bg-[#0c0c0c] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#111]"
+              onClick={confirmDeleteMethod}
+            >
+              Yes, delete
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

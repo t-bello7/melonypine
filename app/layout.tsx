@@ -1,18 +1,37 @@
 import type { Metadata } from "next";
-import { ThemeProvider } from "next-themes";
 import NextTopLoader from 'nextjs-toploader';
 import "./globals.css";
 import Script from "next/script";
 import { KycStatusProvider } from "@/components/providers/KycStatusProvider";
+import { Toaster } from "@/components/ui/toaster";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+const defaultUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Captital Catalyst",
-  description: "The fastest way to invest",
+  title: "Cryptogram - Invest & Trade Seamlessly",
+  description: "The fastest and secured way to invest & explore the market sector with access to stocks,commodities,indices and share Cdfs through our transparent trading platform.",
+  icons: {
+    icon: "/favicon.ico",
+  },
+  openGraph: {
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 760,
+        height: 760,
+        alt: 'Cryptogram - Invest & Trade Seamlessly',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image', // Use 'summary_large_image' for a large preview
+    images: ["/opengraph-image.png"],
+  },
 };
 
 export default function RootLayout({
@@ -21,11 +40,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <body className="antialiased">
-      <NextTopLoader color="#dfff3f" zIndex={2000} height={5} showSpinner={false} />
-      <Script type="text/javascript">
-        {`
+        <NextTopLoader color="#dfff3f" zIndex={2000} height={5} showSpinner={false} />
+        <Script type="text/javascript">
+          {`
         var _smartsupp = _smartsupp || {};
         _smartsupp.key = 'f4475529e24992fdf8b2cfd2c2d477a77774fda7';
         window.smartsupp||(function(d) {
@@ -34,17 +53,11 @@ export default function RootLayout({
           c.type='text/javascript';c.charset='utf-8';c.async=true;
           c.src='https://www.smartsuppchat.com/loader.js?';s.parentNode.insertBefore(c,s);
         })(document);`
-        }
-      </Script>
+          }
+        </Script>
 
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="light"
-        enableSystem={false}
-        disableTransitionOnChange
-      >
         <KycStatusProvider>{children}</KycStatusProvider>
-      </ThemeProvider>
+        <Toaster />
       </body>
     </html>
   );

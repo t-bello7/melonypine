@@ -211,42 +211,7 @@ export default function DashboardPage() {
       <KycBanner isAdmin={profile?.role === "admin"} />
 
       {/* Header Section */}
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-1 rounded-2xl bg-card p-1">
-          {['Overview', 'Analytics', 'Companies', 'Documents'].map((tab, i) => (
-            <button
-              key={tab}
-              className={cn(
-                "rounded-xl px-5 py-2.5 text-sm font-semibold transition-all",
-                i === 0 ? "bg-primary text-black" : "text-white/60 hover:text-white"
-              )}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-1 items-center justify-end gap-3 md:max-w-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
-            <input
-              type="text"
-              placeholder="Search Client Name or ID"
-              className="h-12 w-full rounded-2xl border border-white/5 bg-card pl-11 pr-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
-            />
-          </div>
-          <button className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/5 bg-card text-white/80 hover:bg-white/5">
-            <Bell className="h-5 w-5" />
-          </button>
-          <button className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/5 bg-card text-white/80 hover:bg-white/5">
-            <Settings className="h-5 w-5" />
-          </button>
-          <div className="h-12 w-12 overflow-hidden rounded-2xl border border-white/5">
-            {/* User Avatar Placeholder */}
-            <div className="h-full w-full bg-gradient-to-br from-primary to-primary/50" />
-          </div>
-        </div>
-      </div>
+  
 
       {/* Main Content Grid */}
       <div className="grid gap-6 lg:grid-cols-[2.5fr_1fr]">

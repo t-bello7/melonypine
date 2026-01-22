@@ -200,7 +200,7 @@ export default function Home() {
 
   const dashboardY = useTransform(scrollY, [200, 500], [200, 0]);
   const dashboardOpacity = useTransform(scrollY, [200, 400], [0, 1]);
-  const dashboardScale = useTransform(scrollY, [200, 500], [1.2, 1]);
+  const dashboardScale = useTransform(scrollY, [200, 500, 1100], [1.2, 1, 0.85]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -290,14 +290,14 @@ export default function Home() {
           {/* Dashboard Mockup */}
           <motion.div
             style={{ y: dashboardY, opacity: dashboardOpacity, scale: dashboardScale }}
-            className="relative z-30 mt-[-10%] mx-auto w-full max-w-[1200px] overflow-hidden rounded-t-[2rem] border-t border-l border-r border-primary/30 bg-card/80 backdrop-blur-xl shadow-[0_-20px_80px_-20px_rgba(74,222,128,0.15)]"
+            className="relative z-30 mt-[-10%] mx-auto flex w-full max-w-[1200px] items-center justify-center overflow-hidden rounded-t-[2rem] border-t border-l border-r border-primary/30 bg-card/80 backdrop-blur-xl shadow-[0_-20px_80px_-20px_rgba(74,222,128,0.15)]"
           >
             <Image
               src="/dashboard-mockup.png"
               alt="Cryptogram Dashboard"
               width={1600}
               height={900}
-              className="w-full h-auto"
+              className="h-auto w-full object-contain object-center"
             />
           </motion.div>
         </div>

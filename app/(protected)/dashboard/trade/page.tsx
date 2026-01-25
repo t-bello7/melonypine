@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getUserProfile } from "@/lib/supabase/user";
+import { APP_NAME } from "@/lib/constants";
 
 type PlanTier = "starter" | "growth" | "premium" | "vip" | "exclusive";
 
@@ -815,7 +816,8 @@ const TradePage = () => {
           kyc_document: publicUrlData.publicUrl,
           kyc_status: false,
         })
-        .eq("id", userData.user.id);
+        .eq("id", userData.user.id)
+        .eq("app", APP_NAME);
       if (profileError) {
         setKycUploadError("Unable to save KYC document. Please try again.");
         return;

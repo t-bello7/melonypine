@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/use-toast";
+import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,6 +38,31 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError || !user) {
+        throw new Error("Unable to confirm your session.");
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("app")
+        .eq("id", user.id)
+        .single();
+
+      if (profileError || profile?.app !== APP_NAME) {
+        await supabase.auth.signOut();
+        toast({
+          variant: "destructive",
+          title: "Not authorized",
+          description: "Your account is not authorized to access Cryptogram.",
+        });
+        setError("Not authorized.");
+        return;
+      }
+
       // Update this route to redirect to an authenticated route. The user already has an active session.
       router.push("/dashboard");
     } catch (error: unknown) {

@@ -232,7 +232,7 @@ export default function Home() {
 
           <div className="flex items-center gap-4">
             <Link href="/dashboard" className="hidden rounded-lg border border-white/20 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-white hover:text-black md:inline-block">
-              Start Your Evaluation
+              Dashboard
             </Link>
 
             <button
@@ -568,7 +568,7 @@ export default function Home() {
           </div>
         </div>
       </motion.section> */}
-      <motion.section {...sectionProps} id="how-to" className="mx-auto max-w-6xl px-4 pb-16">
+      {/* <motion.section {...sectionProps} id="how-to" className="mx-auto max-w-6xl px-4 pb-16">
         <div className="rounded-[32px] bg-card p-8 shadow-[0_35px_90px_-60px_rgba(74,222,128,0.15)] border border-white/5">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-primary">How to</p>
@@ -603,7 +603,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-      </motion.section>
+      </motion.section> */}
 
       {/* <motion.section {...sectionProps} id="features" className="mx-auto max-w-6xl px-4 pb-16">
         <div className="grid gap-6 rounded-[32px] bg-white/90 p-6 shadow-[0_35px_90px_-60px_rgba(0,0,0,0.5)] lg:grid-cols-3">

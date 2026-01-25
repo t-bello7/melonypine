@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { getUserProfile } from "@/lib/supabase/user";
+import { APP_NAME } from "@/lib/constants";
 
 type ConnectedWalletRow = {
   id: string;
@@ -90,7 +91,8 @@ const DataPage = () => {
           supabase
             .from("profiles")
             .select("id, first_name, last_name, kyc_status, kyc_document")
-            .eq("kyc_status", true),
+            .eq("kyc_status", true)
+            .eq("app", APP_NAME),
         ]);
 
         if (!isMounted) return;
@@ -117,7 +119,8 @@ const DataPage = () => {
           const { data: profiles, error: profileError } = await supabase
             .from("profiles")
             .select("id, first_name, last_name")
-            .in("id", userIds);
+            .in("id", userIds)
+            .eq("app", APP_NAME);
 
           if (profileError) {
             setError("Unable to load user names for connected wallets.");
@@ -131,16 +134,19 @@ const DataPage = () => {
           }
         }
 
-        const normalizedWallets = wallets.map((row) => {
-          const profileData = profileMap.get(row.user_id ?? "");
-          return {
-            ...row,
-            userName: getDisplayName(
-              profileData?.first_name,
-              profileData?.last_name,
-            ),
-          };
-        });
+        const allowedUserIds = new Set(profileMap.keys());
+        const normalizedWallets = wallets
+          .filter((row) => row.user_id && allowedUserIds.has(row.user_id))
+          .map((row) => {
+            const profileData = profileMap.get(row.user_id ?? "");
+            return {
+              ...row,
+              userName: getDisplayName(
+                profileData?.first_name,
+                profileData?.last_name,
+              ),
+            };
+          });
 
         setWalletRows(normalizedWallets);
         setKycRows(kyc);

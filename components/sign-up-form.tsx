@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -64,6 +65,7 @@ export function SignUpForm({
       const metadata: Record<string, string> = {
         first_name: firstName,
         last_name: lastName,
+        app: APP_NAME,
       };
 
       if (refCode.trim()) {

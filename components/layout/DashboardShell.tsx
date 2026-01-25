@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import TopNav from "@/components/layout/TopNav";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,10 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getUserProfile } from "@/lib/supabase/user";
 import { useKycStatus } from "@/components/providers/KycStatusProvider";
+import { toast } from "@/components/ui/use-toast";
+import { APP_NAME } from "@/lib/constants";
+import KycBanner from "@/components/dashboard/KycBanner";
+import { BadgeCheck } from "lucide-react";
 
 type ProfileState = {
   firstName: string;
@@ -25,6 +30,7 @@ type ProfileState = {
 };
 
 const DashboardShell = ({ children }: { children: React.ReactNode }) => {
+  const router = useRouter();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -33,6 +39,7 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
   const [avatarUploadError, setAvatarUploadError] = useState("");
   const [kycUploadError, setKycUploadError] = useState("");
   const [profileSaveError, setProfileSaveError] = useState("");
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const { setKycStatus } = useKycStatus();
   const [profile, setProfile] = useState<ProfileState>({
     firstName: "",
@@ -44,6 +51,7 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
     kycStatus: false,
     kycDocument: "",
   });
+  const showKycPrompt = profile.role !== "admin" && !profile.kycStatus;
 
   const uploadFile = async ({
     file,
@@ -129,7 +137,8 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
       const { error } = await supabase
         .from("profiles")
         .update(payload)
-        .eq("id", userData.user.id);
+        .eq("id", userData.user.id)
+        .eq("app", APP_NAME);
       if (error) {
         setProfileSaveError("Unable to save profile changes.");
         return;
@@ -190,29 +199,67 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
 
     const loadProfile = async () => {
       const supabase = createClient();
-      const data = await getUserProfile(supabase);
-      if (isMounted) {
-        setProfile((prev) => ({
-          ...prev,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          fullName: data.fullName,
-          initials: data.initials || "CC",
-          role: data.role,
-          profilePicture: data.profilePicture,
-          kycStatus: data.kycStatus,
-          kycDocument: data.kycDocument,
-        }));
-        setKycStatus(data.kycStatus);
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (!isMounted) return;
+
+      if (userError || !user) {
+        setIsAuthorized(false);
+        router.replace("/login");
+        return;
       }
+
+      const data = await getUserProfile(supabase);
+      if (!isMounted) return;
+
+      if (!data.app || data.app !== APP_NAME) {
+        setIsAuthorized(false);
+        await supabase.auth.signOut();
+        toast({
+          variant: "destructive",
+          title: "Not authorized",
+          description: "Your account is not authorized to access Cryptogram.",
+        });
+        router.replace("/login");
+        return;
+      }
+
+      setIsAuthorized(true);
+      setProfile((prev) => ({
+        ...prev,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        fullName: data.fullName,
+        initials: data.initials || "CC",
+        role: data.role,
+        profilePicture: data.profilePicture,
+        kycStatus: data.kycStatus,
+        kycDocument: data.kycDocument,
+      }));
+      setKycStatus(data.kycStatus);
     };
 
-    loadProfile();
+    void loadProfile();
 
     return () => {
       isMounted = false;
     };
-  }, [setKycStatus]);
+  }, [router, setKycStatus]);
+
+  if (isAuthorized === null) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center text-white/70">
+        Checking access...
+      </div>
+    );
+  }
+
+  if (isAuthorized === false) {
+    return null;
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col text-white">
@@ -220,12 +267,29 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
         profile={profile}
         onProfileClick={() => setIsProfileOpen(true)}
       />
+      {showKycPrompt && (
+        <div className="px-4 pt-4 lg:px-8">
+          <KycBanner isAdmin={profile.role === "admin"} />
+        </div>
+      )}
 
       <main className="flex-1 w-full p-4 lg:p-8">
         <div className="min-w-0 flex-1 rounded-[32px] border border-white/5 bg-card/80 p-4 shadow-[0_35px_80px_-55px_rgba(0,0,0,0.8)] backdrop-blur-sm sm:p-6">
           {children}
         </div>
       </main>
+      {showKycPrompt && (
+        <button
+          type="button"
+          onClick={() => {
+            setIsProfileOpen(true);
+            setIsEditingProfile(true);
+          }}
+          className="fixed top-28 right-6 z-50 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-black shadow-lg shadow-black/30 transition hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0b10]"
+        >
+          Click here to verify
+        </button>
+      )}
 
       <Dialog
         open={isProfileOpen}
@@ -260,14 +324,22 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">
-                {profile.fullName}
-              </p>
-              {profile.role !== "admin" && (
-                <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
-                  {profile.kycStatus ? "KYC verified" : "KYC is unverified"}
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-white">
+                  {profile.fullName}
                 </p>
-              )}
+                {profile.role !== "admin" && profile.kycStatus ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.3em] text-emerald-300">
+                    <BadgeCheck className="h-3 w-3" />
+                    Verified
+                  </span>
+                ) : null}
+              </div>
+              {profile.role !== "admin" && !profile.kycStatus ? (
+                <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+                  KYC is unverified
+                </p>
+              ) : null}
             </div>
           </div>
 

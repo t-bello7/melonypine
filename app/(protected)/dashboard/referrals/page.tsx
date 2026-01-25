@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ReferralTable, type ReferralRow } from "@/components/referrals/referral-table";
 import { createClient } from "@/lib/supabase/client";
 import { data } from "framer-motion/client";
+import { APP_NAME } from "@/lib/constants";
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("en-GB", {
@@ -92,6 +93,7 @@ const ReferralPage = () => {
         .from("profiles")
         .select("referral_code")
         .eq("id", user.id)
+        .eq("app", APP_NAME)
         .single();
 
       if (profileError && isMounted) {
@@ -120,7 +122,8 @@ const ReferralPage = () => {
         const { data: referredProfiles } = await supabase
           .from("profiles")
           .select("id, first_name")
-          .in("id", referredIds);
+          .in("id", referredIds)
+          .eq("app", APP_NAME);
 
         profileMap = new Map(
           referredProfiles?.map((profile) => [
@@ -129,7 +132,9 @@ const ReferralPage = () => {
           ]) ?? [],
         );
       }
-      const mappedReferrals = referralRows.map((row, index) => {
+      const mappedReferrals = referralRows
+        .filter((row) => profileMap.has(row.referred_id))
+        .map((row, index) => {
         const referredProfile = profileMap.get(row.referred_id);
         return {
           firstName: referredProfile?.first_name || "Investor",

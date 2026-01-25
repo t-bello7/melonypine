@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { getUserProfile, type UserProfile } from "@/lib/supabase/user";
 import Link from "next/link";
-import KycBanner from "@/components/dashboard/KycBanner";
 import { cn } from "@/lib/utils";
 
 const formatCurrency = (value: number) =>
@@ -208,7 +207,6 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen space-y-6">
-      <KycBanner isAdmin={profile?.role === "admin"} />
 
       {/* Header Section */}
   

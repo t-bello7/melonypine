@@ -10,9 +10,21 @@ export type UserProfile = {
   kycStatus: boolean;
   kycDocument: string;
   profilePicture: string;
+  app?: string;
 };
 
-const buildProfile = (user: User | null, profileData?: {first_name?: string; last_name?: string; role?: string; kycStatus?: boolean; kycDocument?: string; profilePicture?: string }): UserProfile => {
+const buildProfile = (
+  user: User | null,
+  profileData?: {
+    first_name?: string;
+    last_name?: string;
+    role?: string;
+    kycStatus?: boolean;
+    kycDocument?: string;
+    profilePicture?: string;
+    app?: string;
+  },
+): UserProfile => {
   const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const firstName = profileData?.first_name ||
     (metadata.first_name as string | undefined) ||
@@ -31,6 +43,10 @@ const buildProfile = (user: User | null, profileData?: {first_name?: string; las
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const app =
+    profileData?.app ??
+    (metadata.app as string | undefined) ??
+    "";
 
   return {
     firstName,
@@ -42,6 +58,7 @@ const buildProfile = (user: User | null, profileData?: {first_name?: string; las
     kycStatus: profileData?.kycStatus ?? false,
     kycDocument: profileData?.kycDocument ?? "",
     profilePicture: profileData?.profilePicture ?? "",
+    app,
   };
 };
 
@@ -57,11 +74,14 @@ export const getUserProfile = async (
   let profilePicture = "";
   let firstName = "";
   let lastName = "";
+  let app = "";
 
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role_name, kyc_status, kyc_document, profile_picture, first_name, last_name")
+      .select(
+        "role_name, kyc_status, kyc_document, profile_picture, first_name, last_name, app",
+      )
       .eq("id", user.id)
       .single();
     
@@ -71,6 +91,7 @@ export const getUserProfile = async (
     profilePicture = profile?.profile_picture ?? "";
     firstName = profile?.first_name ?? "";    
     lastName = profile?.last_name ?? "";
+    app = profile?.app ?? "";
   }
   if (error) {
     return buildProfile(null);
@@ -83,6 +104,7 @@ export const getUserProfile = async (
     profilePicture,
     first_name: firstName,
     last_name: lastName,
+    app,
   });
 };
 

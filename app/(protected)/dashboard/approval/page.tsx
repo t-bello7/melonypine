@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { createClient } from "@/lib/supabase/client";
+import { APP_NAME } from "@/lib/constants";
 import { Check, X } from "lucide-react";
 
 type TransactionRow = {
@@ -104,7 +105,8 @@ const ApprovalPage = () => {
         const { data: profiles } = await supabase
           .from("profiles")
           .select("id, first_name, last_name")
-          .in("id", profileIds);
+          .in("id", profileIds)
+          .eq("app", APP_NAME);
         profileMap = new Map(
           profiles?.map((profile) => [
             profile.id,
@@ -112,14 +114,16 @@ const ApprovalPage = () => {
           ]) ?? [],
         );
       }
-      const normalized = (transactions ?? []).map((row) => {
-        const profile = profileMap.get(row.profile_id);
-        return {
-          ...row,
-          userName: getDisplayName(profile?.first_name, profile?.last_name),
-          evidenceUrl: isUrl(row.reference) ? row.reference : null,
-        };
-      });
+      const normalized = (transactions ?? [])
+        .filter((row) => profileMap.has(row.profile_id))
+        .map((row) => {
+          const profile = profileMap.get(row.profile_id);
+          return {
+            ...row,
+            userName: getDisplayName(profile?.first_name, profile?.last_name),
+            evidenceUrl: isUrl(row.reference) ? row.reference : null,
+          };
+        });
 
       const normalizedDeposits = normalized.filter(
         (row) =>
@@ -135,7 +139,8 @@ const ApprovalPage = () => {
       });
       const { data: kycData } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, kyc_status, kyc_document");
+        .select("id, first_name, last_name, kyc_status, kyc_document")
+        .eq("app", APP_NAME);
       if (!isMounted) return;
       setDeposits(normalizedDeposits);
       setWithdrawals(normalizedWithdrawals);
@@ -161,7 +166,8 @@ const ApprovalPage = () => {
     const { error: updateError } = await supabase
       .from("profiles")
       .update({ kyc_status: nextStatus })
-      .eq("id", profileId);
+      .eq("id", profileId)
+      .eq("app", APP_NAME);
 
     if (updateError) {
       setError("Unable to update KYC status.");

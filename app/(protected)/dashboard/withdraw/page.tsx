@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { APP_NAME } from "@/lib/constants";
 
 type MethodOption = {
   id: string;
@@ -335,7 +336,8 @@ const WithdrawPage = () => {
       const { data: methodRows, error: methodsLoadError } = await supabase
         .from("methods")
         .select("id, name, label, rate, instant")
-        .in("id", methodIds);
+        .in("id", methodIds)
+        .eq("app", APP_NAME);
 
       if (!isMounted) return;
 
@@ -368,14 +370,14 @@ const WithdrawPage = () => {
   }, []);
 
   return (
-    <div className="space-y-8 text-[#0c0c0c]">
-      <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_30px_80px_-60px_rgba(0,0,0,0.8)]">
+    <div className="mx-auto w-full max-w-5xl space-y-8 text-white">
+      <div className="rounded-[32px] border border-white/10 bg-gradient-to-br from-[#0c0c0c] via-[#0f1b1a] to-[#0b2a2a] p-6 text-white shadow-[0_50px_120px_-80px_rgba(3,18,18,0.9)]">
         <div className="text-center">
-          <p className="text-sm uppercase tracking-[0.3em] text-[#7d838d]">
+          <p className="text-sm uppercase tracking-[0.3em] text-white/60">
             Withdraw your funds
           </p>
           <h1 className="mt-2 text-3xl font-semibold">Move capital securely</h1>
-          <p className="mt-2 text-sm text-[#7d838d]">
+          <p className="mt-2 text-sm text-white/70">
             Select your preferred withdrawal method to continue.
           </p>
         </div>
@@ -384,32 +386,32 @@ const WithdrawPage = () => {
           <div className="relative">
             <button
               onClick={() => setOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between rounded-[24px] border border-black/5 bg-[#f7f8fa] px-5 py-4 text-left text-sm font-semibold shadow-inner shadow-black/5"
+              className="flex w-full items-center justify-between rounded-[24px] border border-white/10 bg-white/5 px-5 py-4 text-left text-sm font-semibold text-white shadow-inner shadow-black/40"
             >
               <div>
                 <p className="text-base font-semibold">
                   {selectedMethod?.label ?? "Select a method"}
                 </p>
-                <p className="text-xs text-[#7d838d]">
+                <p className="text-xs text-white/60">
                   {selectedMethod?.desc ?? "Choose your withdrawal method"}
                 </p>
               </div>
               <ChevronDown
                 className={cn(
-                  "h-5 w-5 text-[#7d838d] transition-transform",
+                  "h-5 w-5 text-white/60 transition-transform",
                   open && "rotate-180",
                 )}
               />
             </button>
             {open && (
-              <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-10 rounded-[24px] border border-black/5 bg-white p-3 shadow-[0_25px_80px_-50px_rgba(0,0,0,0.7)]">
+              <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-10 rounded-[24px] border border-white/10 bg-[#0c0c0c] p-3 shadow-[0_25px_80px_-50px_rgba(0,0,0,0.7)]">
                 {isLoadingMethods && (
-                  <div className="rounded-2xl px-3 py-3 text-sm text-[#7d838d]">
+                  <div className="rounded-2xl px-3 py-3 text-sm text-white/60">
                     Loading methods...
                   </div>
                 )}
                 {!isLoadingMethods && methodsError && (
-                  <div className="rounded-2xl px-3 py-3 text-sm text-[#7d838d]">
+                  <div className="rounded-2xl px-3 py-3 text-sm text-white/60">
                     {methodsError}
                   </div>
                 )}
@@ -422,14 +424,14 @@ const WithdrawPage = () => {
                         setSelectedMethod(method);
                         setOpen(false);
                       }}
-                      className="w-full rounded-2xl px-3 py-3 text-left text-sm font-semibold text-[#0c0c0c] hover:bg-[#f7f8fa]"
+                      className="w-full rounded-2xl px-3 py-3 text-left text-sm font-semibold text-white hover:bg-white/10"
                     >
                       <p>{method.label}</p>
-                      <p className="text-xs text-[#7d838d]">{method.desc}</p>
+                      <p className="text-xs text-white/60">{method.desc}</p>
                     </button>
                   ))}
                 {!isLoadingMethods && !methodsError && methods.length === 0 && (
-                  <div className="rounded-2xl px-3 py-3 text-sm text-[#7d838d]">
+                  <div className="rounded-2xl px-3 py-3 text-sm text-white/60">
                     No withdrawal methods available yet.
                   </div>
                 )}
@@ -437,7 +439,7 @@ const WithdrawPage = () => {
             )}
           </div>
 
-          <div className="rounded-[32px] border border-black/5 bg-[#0c0c0c] p-6 text-white shadow-[0_35px_90px_-70px_rgba(0,0,0,0.9)]">
+          <div className="rounded-[32px] border border-white/10 bg-gradient-to-br from-[#0c0c0c] via-[#0f1b1a] to-[#0b2a2a] p-6 text-white shadow-[0_35px_90px_-70px_rgba(0,0,0,0.9)]">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
               <Wallet className="h-6 w-6" />
             </div>
@@ -467,23 +469,23 @@ const WithdrawPage = () => {
         </div>
 
         <Button
-          className="mt-8 w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
+          className="mt-8 w-full rounded-2xl bg-[#4ade80] py-5 text-base font-semibold text-black hover:bg-[#3ccf70]"
           onClick={() => setIsModalOpen(true)}
         >
           Proceed to withdraw <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
 
-      <div className="rounded-[32px] border border-black/5 bg-white/90 p-6 shadow-[0_30px_80px_-60px_rgba(0,0,0,0.8)]">
+      <div className="rounded-[32px] border border-white/10 bg-gradient-to-br from-[#0c0c0c] via-[#0f1b1a] to-[#0b2a2a] p-6 text-white shadow-[0_50px_120px_-80px_rgba(3,18,18,0.9)]">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+            <p className="text-xs uppercase tracking-[0.3em] text-white/60">
               Recent activity
             </p>
             <h3 className="mt-2 text-2xl font-semibold">Latest withdrawals</h3>
           </div>
           <Link href="/dashboard/transactions">
-            <button className="text-sm font-semibold text-[#0c0c0c] underline-offset-4 hover:underline">
+            <button className="text-sm font-semibold text-white/80 underline-offset-4 hover:underline">
               View all
             </button>
           </Link>
@@ -491,12 +493,12 @@ const WithdrawPage = () => {
 
         <div className="space-y-4">
           {isLoadingActivity && (
-            <div className="rounded-[24px] border border-black/5 bg-[#f7f8fa] px-4 py-4 text-sm text-[#7d838d]">
+            <div className="rounded-[24px] border border-white/10 bg-white/5 px-4 py-4 text-sm text-white/60">
               Loading activity...
             </div>
           )}
           {!isLoadingActivity && activityError && (
-            <div className="rounded-[24px] border border-black/5 bg-[#f7f8fa] px-4 py-4 text-sm text-[#7d838d]">
+            <div className="rounded-[24px] border border-white/10 bg-white/5 px-4 py-4 text-sm text-white/60">
               {activityError}
             </div>
           )}
@@ -505,24 +507,24 @@ const WithdrawPage = () => {
             recentActivity.map((activity) => (
               <div
                 key={`${activity.amount}-${activity.method}-${activity.time}`}
-                className="flex items-center justify-between rounded-[24px] border border-black/5 bg-[#f7f8fa] px-4 py-4 text-sm"
+                className="flex items-center justify-between rounded-[24px] border border-white/10 bg-white/5 px-4 py-4 text-sm"
               >
                 <div>
                   <p className="text-base font-semibold">
                     {formatCurrency(Number(activity.amount))}
                   </p>
-                  <p className="text-xs text-[#7d838d]">{activity.method}</p>
+                  <p className="text-xs text-white/60">{activity.method}</p>
                 </div>
-                <div className="flex flex-col items-end text-xs text-[#7d838d]">
+                <div className="flex flex-col items-end text-xs text-white/60">
                   <span>{activity.time}</span>
                   <span
                     className={cn(
                       "mt-1 rounded-full px-3 py-1 font-semibold",
                       activity.status === "Completed"
-                        ? "bg-[#e8f8ec] text-emerald-600"
+                        ? "bg-emerald-500/15 text-emerald-300"
                         : activity.status === "Failed"
-                          ? "bg-[#ffe5e5] text-rose-600"
-                          : "bg-[#fff4de] text-[#d28a00]",
+                          ? "bg-rose-500/15 text-rose-300"
+                          : "bg-amber-500/15 text-amber-300",
                     )}
                   >
                     {activity.status}
@@ -533,7 +535,7 @@ const WithdrawPage = () => {
           {!isLoadingActivity &&
             !activityError &&
             recentActivity.length === 0 && (
-              <div className="rounded-[24px] border border-black/5 bg-[#f7f8fa] px-4 py-4 text-sm text-[#7d838d]">
+              <div className="rounded-[24px] border border-white/10 bg-white/5 px-4 py-4 text-sm text-white/60">
                 No recent withdrawals yet.
               </div>
             )}
@@ -541,11 +543,11 @@ const WithdrawPage = () => {
       </div>
 
       {isModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6">
-          <div className="w-full max-w-lg rounded-[28px] border border-black/10 bg-white p-6 shadow-[0_40px_90px_-45px_rgba(0,0,0,0.6)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6">
+          <div className="w-full max-w-lg rounded-[28px] border border-white/10 bg-[#0c0c0c] p-6 text-white shadow-[0_40px_90px_-45px_rgba(0,0,0,0.8)]">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-[#7d838d]">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
                   Withdraw via {selectedMethod?.label ?? "your method"}
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold">
@@ -555,7 +557,7 @@ const WithdrawPage = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-full border border-black/10 p-2 text-[#0c0c0c] transition hover:-translate-y-0.5 hover:bg-[#f7f8fa]"
+                className="rounded-full border border-white/10 p-2 text-white transition hover:-translate-y-0.5 hover:bg-white/10"
                 aria-label="Close withdrawal modal"
               >
                 <X className="h-4 w-4" />
@@ -563,40 +565,40 @@ const WithdrawPage = () => {
             </div>
 
             <div className="mt-6 space-y-4">
-              <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+              <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                 Amount to withdraw
                 <input
                   value={withdrawAmount}
                   onChange={(event) => setWithdrawAmount(event.target.value)}
-                  className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                  className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                   placeholder="Enter amount"
                   type="number"
                 />
-                <span className="text-xs font-normal text-[#7d838d]">
+                <span className="text-xs font-normal text-white/60">
                   Available balance: {availableBalanceText}
                 </span>
-                <span className="text-xs font-normal text-[#7d838d]">
+                <span className="text-xs font-normal text-white/60">
                   Withdrawable balance: {withdrawableBalanceText}
                 </span>
                 {balanceError ? (
-                  <span className="text-xs font-semibold text-rose-500">
+                  <span className="text-xs font-semibold text-rose-400">
                     {balanceError}
                   </span>
                 ) : null}
                 {withdrawAmountError ? (
-                  <span className="text-xs font-semibold text-rose-500">
+                  <span className="text-xs font-semibold text-rose-400">
                     {withdrawAmountError}
                   </span>
                 ) : null}
                 {withdrawError ? (
-                  <span className="text-xs font-semibold text-rose-500">
+                  <span className="text-xs font-semibold text-rose-400">
                     {withdrawError}
                   </span>
                 ) : null}
               </label>
               {isBankTransfer ? (
                 <>
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+                  <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                     Account name
                     <input
                       value={bankDetails.accountName}
@@ -606,11 +608,11 @@ const WithdrawPage = () => {
                           accountName: event.target.value,
                         }))
                       }
-                      className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                      className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                       placeholder="Full name on account"
                     />
                   </label>
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+                  <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                     Bank name
                     <input
                       value={bankDetails.bankName}
@@ -620,11 +622,11 @@ const WithdrawPage = () => {
                           bankName: event.target.value,
                         }))
                       }
-                      className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                      className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                       placeholder="Bank"
                     />
                   </label>
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+                  <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                     Account number
                     <input
                       value={bankDetails.accountNumber}
@@ -634,11 +636,11 @@ const WithdrawPage = () => {
                           accountNumber: event.target.value,
                         }))
                       }
-                      className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                      className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                       placeholder="Account number"
                     />
                   </label>
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+                  <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                     Routing number
                     <input
                       value={bankDetails.routingNumber}
@@ -648,18 +650,18 @@ const WithdrawPage = () => {
                           routingNumber: event.target.value,
                         }))
                       }
-                      className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                      className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                       placeholder="Routing number"
                     />
                   </label>
                 </>
               ) : (
-                <label className="flex flex-col gap-2 text-sm font-semibold text-[#0c0c0c]">
+                <label className="flex flex-col gap-2 text-sm font-semibold text-white">
                   Wallet address
                   <input
                     value={cryptoAddress}
                     onChange={(event) => setCryptoAddress(event.target.value)}
-                    className="rounded-2xl border border-black/10 bg-[#f7f8fa] px-4 py-3 text-sm shadow-inner shadow-black/5 focus:outline-none focus:ring-2 focus:ring-[#0c0c0c]"
+                    className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white shadow-inner shadow-black/40 focus:outline-none focus:ring-2 focus:ring-[#4ade80]"
                     placeholder="Paste wallet address"
                   />
                 </label>
@@ -667,7 +669,7 @@ const WithdrawPage = () => {
             </div>
 
             <Button
-              className="mt-6 w-full rounded-2xl bg-[#0c0c0c] py-5 text-base font-semibold text-white hover:bg-[#111]"
+              className="mt-6 w-full rounded-2xl bg-[#4ade80] py-5 text-base font-semibold text-black hover:bg-[#3ccf70]"
               onClick={handleWithdrawDone}
               disabled={
                 isLoadingBalance ||

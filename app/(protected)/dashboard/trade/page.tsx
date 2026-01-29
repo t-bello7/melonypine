@@ -326,6 +326,7 @@ const TradePage = () => {
       .select(
         "id, first_name, last_name, profile_picture, handle, tier, roi_percent, cumulative_pnl, win_ratio, subscribers_count, duration, min_amount, max_amount, is_top_trader, created_at",
       )
+      .eq("app", APP_NAME)
       .order("roi_percent", { ascending: false });
 
     if (error) {
@@ -484,6 +485,7 @@ const TradePage = () => {
       duration: parseNumberInput(formState.duration),
       min_amount: parseNumberInput(formState.minAmount),
       max_amount: parseNumberInput(formState.maxAmount),
+      app: APP_NAME,
     };
 
     const supabase = createClient();

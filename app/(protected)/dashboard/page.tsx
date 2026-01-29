@@ -212,7 +212,7 @@ export default function DashboardPage() {
   
 
       {/* Main Content Grid */}
-      <div className="grid gap-6 lg:grid-cols-[2.5fr_1fr]">
+      <div className="grid gap-6">
         <div className="space-y-6">
           {/* Header Text */}
           <div className="flex items-center justify-between">
@@ -326,22 +326,21 @@ export default function DashboardPage() {
         </div>
 
         {/* Right Sidebar - AI Assistant */}
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col justify-between rounded-[32px] border border-white/5 bg-card p-6 min-h-[600px]">
-            <div>
-              <div className="flex items-center justify-between">
+        {/* <div className="flex flex-col gap-6"> */}
+          {/* <div className="flex flex-col justify-between rounded-[32px] border border-white/5 bg-card p-6 min-h-[600px]"> */}
+            {/* <div> */}
+              {/* <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-primary" />
                   <span className="text-sm font-semibold text-white">Ai Assistant</span>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-white/40" />
-              </div>
+              </div> */}
 
-              <div className="mt-8 space-y-6">
-                {recentTransactions.map((msg, i) => (
+              {/* <div className="mt-8 space-y-6"> */}
+                {/* {recentTransactions.map((msg, i) => (
                   <div key={i} className="flex gap-3">
                     <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white/10">
-                      {/* Avatar */}
                       <div className="h-full w-full bg-gradient-to-tr from-blue-400 to-purple-400" />
                     </div>
                     <div className="space-y-1">
@@ -359,17 +358,16 @@ export default function DashboardPage() {
                       )}
                     </div>
                   </div>
-                ))}
+                ))} */}
 
-                {/* System Response */}
-                <div className="mt-6">
-                  <div className="mb-2 flex items-center justify-between">
+                {/* <div className="mt-6"> */}
+                  {/* <div className="mb-2 flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-primary">CRYPTOGRAM</span>
                     <span className="text-xs text-white/40">12:42 PM</span>
-                  </div>
-                  <p className="text-sm text-white/80">Main Deviations by Month:</p>
-                  <div className="mt-4 space-y-3">
-                    {[
+                  </div> */}
+                  {/* <p className="text-sm text-white/80">Main Deviations by Month:</p> */}
+                  {/* <div className="mt-4 space-y-3"> */}
+                    {/* {[
                       { label: "Jan", val: "$50.2 K" },
                       { label: "Feb", val: "$47.9 K" },
                       { label: "Mar", val: "$26.7 K", active: true }
@@ -381,30 +379,29 @@ export default function DashboardPage() {
                         </div>
                         <span className="font-semibold text-white">{item.val}</span>
                       </div>
-                    ))}
-                  </div>
+                    ))} */}
+                  {/* </div> */}
                   {/* Progress bar */}
-                  <div className="mt-4 flex h-6 w-full overflow-hidden rounded-lg bg-white/5">
+                  {/* <div className="mt-4 flex h-6 w-full overflow-hidden rounded-lg bg-white/5">
                     <div className="w-1/6 bg-primary" />
                     <div className="flex-1 bg-gradient-to-r from-white/10 to-transparent" />
-                  </div>
-                </div>
-              </div>
-            </div>
+                  </div> */}
+                {/* </div> */}
+              {/* </div> */}
+            {/* </div> */}
 
-            {/* Input Area */}
-            <div className="mt-auto space-y-3">
-              <div className="flex gap-2">
-                {['File', 'Image', 'Audio Chat'].map((action) => (
+            {/* <div className="mt-auto space-y-3"> */}
+              {/* <div className="flex gap-2"> */}
+                {/* {['File', 'Image', 'Audio Chat'].map((action) => (
                   <button key={action} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-medium text-white/60 hover:bg-white/10 hover:text-white transition-colors">
                     {action === 'File' && <FileText className="h-3 w-3" />}
                     {action === 'Image' && <ImageIcon className="h-3 w-3" />}
                     {action === 'Audio Chat' && <Mic className="h-3 w-3" />}
                     {action}
                   </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
+                ))} */}
+              {/* </div> */}
+              {/* <div className="flex gap-2">
                 <input
                   type="text"
                   placeholder="Enter your AI Assistant Request"
@@ -416,10 +413,10 @@ export default function DashboardPage() {
                 <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-black hover:opacity-90">
                   <Send className="h-4 w-4" />
                 </button>
-              </div>
-            </div>
-          </div>
-        </div>
+              </div> */}
+            {/* </div> */}
+          {/* </div> */}
+        {/* </div> */}
       </div>
     </div>
   );

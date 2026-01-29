@@ -7,8 +7,60 @@ import { Label } from "@/components/ui/label";
 import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+
+const countryOptions = [
+  { code: "en", label: "English", dialCode: "+44" },
+  { code: "es", label: "Spanish", dialCode: "+34" },
+  { code: "pt", label: "Portuguese", dialCode: "+351" },
+  { code: "fr", label: "French", dialCode: "+33" },
+  { code: "de", label: "German", dialCode: "+49" },
+  { code: "nl", label: "Dutch", dialCode: "+31" },
+  { code: "el", label: "Greek", dialCode: "+30" },
+  { code: "it", label: "Italian", dialCode: "+39" },
+  { code: "pl", label: "Polish", dialCode: "+48" },
+  { code: "ro", label: "Romanian", dialCode: "+40" },
+  { code: "ru", label: "Russian", dialCode: "+7" },
+  { code: "uk", label: "Ukrainian", dialCode: "+380" },
+  { code: "tr", label: "Turkish", dialCode: "+90" },
+  { code: "hu", label: "Hungarian", dialCode: "+36" },
+  { code: "no", label: "Norwegian", dialCode: "+47" },
+  { code: "sv", label: "Swedish", dialCode: "+46" },
+  { code: "fi", label: "Finnish", dialCode: "+358" },
+  { code: "cs", label: "Czech", dialCode: "+420" },
+  { code: "sk", label: "Slovak", dialCode: "+421" },
+  { code: "sl", label: "Slovenian", dialCode: "+386" },
+  { code: "hr", label: "Croatian", dialCode: "+385" },
+  { code: "sr", label: "Serbian", dialCode: "+381" },
+  { code: "mk", label: "Macedonian", dialCode: "+389" },
+  { code: "bs", label: "Bosnian", dialCode: "+387" },
+  { code: "lv", label: "Latvian", dialCode: "+371" },
+  { code: "lt", label: "Lithuanian", dialCode: "+370" },
+  { code: "hy", label: "Armenian", dialCode: "+374" },
+  { code: "ka", label: "Georgian", dialCode: "+995" },
+  { code: "kk", label: "Kazakh", dialCode: "+7" },
+  { code: "az", label: "Azerbaijani", dialCode: "+994" },
+  { code: "zh", label: "Chinese", dialCode: "+86" },
+  { code: "hi", label: "Hindi", dialCode: "+91" },
+  { code: "ja", label: "Japanese", dialCode: "+81" },
+  { code: "ar", label: "Arabic", dialCode: "+966" },
+  { code: "ms", label: "Malay", dialCode: "+60" },
+  { code: "fil", label: "Filipino", dialCode: "+63" },
+  { code: "th", label: "Thai", dialCode: "+66" },
+  { code: "mn", label: "Mongolian", dialCode: "+976" },
+  { code: "uz", label: "Uzbek", dialCode: "+998" },
+  { code: "tk", label: "Turkmen", dialCode: "+993" },
+  { code: "ky", label: "Kyrgyz", dialCode: "+996" },
+  { code: "km", label: "Khmer", dialCode: "+855" },
+  { code: "dz", label: "Dzongkha", dialCode: "+975" },
+  { code: "he", label: "Hebrew", dialCode: "+972" },
+  { code: "lo", label: "Lao", dialCode: "+856" },
+  { code: "ko", label: "Korean", dialCode: "+82" },
+  { code: "id", label: "Indonesian", dialCode: "+62" },
+  { code: "ga", label: "Irish", dialCode: "+353" },
+  { code: "bg", label: "Bulgarian", dialCode: "+359" },
+];
 
 export function SignUpForm({
   className,
@@ -32,6 +84,7 @@ export function SignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const lastDialCodeRef = useRef("");
   const inputClassName =
     "h-12 rounded-2xl border border-white/10 bg-white/5 px-4 text-[15px] text-white placeholder:text-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0b10]";
   const selectClassName =
@@ -42,6 +95,35 @@ export function SignUpForm({
       setRefCode(refFromQuery);
     }
   }, [refFromQuery, refCode]);
+
+  const handleCountryChange = (value: string) => {
+    const selected = countryOptions.find((option) => option.code === value);
+    const nextDialCode = selected?.dialCode ?? "";
+    const trimmedPhone = phone.trim();
+    const previousDialCode = lastDialCodeRef.current;
+
+    setCountry(value);
+
+    if (!nextDialCode) {
+      lastDialCodeRef.current = "";
+      return;
+    }
+
+    if (!trimmedPhone) {
+      setPhone(`${nextDialCode} `);
+    } else if (trimmedPhone.startsWith(nextDialCode)) {
+      setPhone(trimmedPhone);
+    } else if (previousDialCode && trimmedPhone.startsWith(previousDialCode)) {
+      setPhone(`${nextDialCode}${trimmedPhone.slice(previousDialCode.length)}`);
+    } else if (trimmedPhone.startsWith("+")) {
+      const rest = trimmedPhone.replace(/^\+\d+\s*/, "");
+      setPhone(rest ? `${nextDialCode} ${rest}` : `${nextDialCode} `);
+    } else {
+      setPhone(`${nextDialCode} ${trimmedPhone}`);
+    }
+
+    lastDialCodeRef.current = nextDialCode;
+  };
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,14 +240,14 @@ export function SignUpForm({
               id="country"
               className={selectClassName}
               value={country}
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={(e) => handleCountryChange(e.target.value)}
             >
               <option value="">Select Country</option>
-              <option value="USA">United States</option>
-              <option value="UK">United Kingdom</option>
-              <option value="Canada">Canada</option>
-              <option value="Nigeria">Nigeria</option>
-              <option value="UAE">UAE</option>
+              {countryOptions.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
           <div className="grid gap-2">

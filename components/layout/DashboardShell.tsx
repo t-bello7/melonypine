@@ -287,7 +287,7 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
           }}
           className="fixed top-28 right-6 z-50 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-black shadow-lg shadow-black/30 transition hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0b10]"
         >
-          Click here to verify
+          Click here to verify KYC
         </button>
       )}
 

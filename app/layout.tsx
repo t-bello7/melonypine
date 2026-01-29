@@ -42,11 +42,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <NextTopLoader color="#dfff3f" zIndex={2000} height={5} showSpinner={false} />
+        <NextTopLoader color="#43e57e" zIndex={2000} height={5} showSpinner={false} />
         <Script type="text/javascript">
           {`
         var _smartsupp = _smartsupp || {};
-        _smartsupp.key = 'f4475529e24992fdf8b2cfd2c2d477a77774fda7';
+        _smartsupp.key = '666036a765aece3fb0d5150fca44bcd5b341af2c';
         window.smartsupp||(function(d) {
           var s,c,o=smartsupp=function(){ o._.push(arguments)};o._=[];
           s=d.getElementsByTagName('script')[0];c=d.createElement('script');

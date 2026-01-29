@@ -52,7 +52,12 @@ type NavItem = {
     icon: ElementType;
 };
 
-const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
+type NavSection = {
+    title: string;
+    items: NavItem[];
+};
+
+const BASE_SECTIONS: NavSection[] = [
     {
         title: "Finance",
         items: [
@@ -62,7 +67,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         ],
     },
     {
-        title: "Trading",
+        title: "Investment",
         items: [
             { label: "Trade", href: "/dashboard/trade", icon: Coins },
             { label: "My Trades", href: "/dashboard/my-trade", icon: LineChart },
@@ -76,6 +81,14 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         ],
     },
 ];
+
+const ADMIN_SECTION: NavSection = {
+    title: "Admin Management",
+    items: [
+        { label: "Approvals", href: "/dashboard/approval", icon: ShieldCheck },
+        { label: "Data", href: "/dashboard/data", icon: Database },
+    ],
+};
 
 type WalletOption = {
     id: string;
@@ -163,6 +176,7 @@ const TopNav = ({ profile, onProfileClick }: TopNavProps) => {
     const pathname = usePathname();
     const router = useRouter();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [activeSection, setActiveSection] = useState<string | null>(null);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isConnectWalletOpen, setIsConnectWalletOpen] = useState(false);
     const [selectedWalletId, setSelectedWalletId] = useState(
@@ -180,22 +194,10 @@ const TopNav = ({ profile, onProfileClick }: TopNavProps) => {
         WALLET_OPTIONS.find((wallet) => wallet.id === selectedWalletId) ??
         WALLET_OPTIONS[0];
 
-    // Flatten logic or section logic. For top nav, let's flatten mostly, or just iterate.
-    // The user might want a simple "Dashboard" link too.
-    const allItems = profile.role === "admin"
-        ? [
-            ...NAV_SECTIONS.flatMap(s => s.items),
-            { label: "Approvals", href: "/dashboard/approval", icon: ShieldCheck },
-            { label: "Data", href: "/dashboard/data", icon: Database },
-        ]
-        : NAV_SECTIONS.flatMap(s => s.items);
-
-    // Add Dashboard link
-    // The dashboard link usually goes to /dashboard directly.
-    const navItems = [
-        { label: "Overview", href: "/dashboard", icon: null }, // Mapped "Dashboard" to "Overview" to match image style
-        ...allItems,
-    ];
+    const navSections =
+        profile.role === "admin"
+            ? [...BASE_SECTIONS, ADMIN_SECTION]
+            : BASE_SECTIONS;
 
     const seedWordsFilled = seedPhraseSlots.filter((word) =>
         word.trim().length > 0,
@@ -280,28 +282,86 @@ const TopNav = ({ profile, onProfileClick }: TopNavProps) => {
             <header className="sticky top-0 z-40 w-full border-b border-white/5 bg-black/50 backdrop-blur-xl">
                 <div className="flex h-20 items-center justify-between px-6 lg:px-8">
                     <div className="flex items-center gap-8">
-                        <div className="flex items-center gap-3">
+                        <Link
+                            href="/dashboard"
+                            className="flex items-center gap-3"
+                            onClick={() => setMobileMenuOpen(false)}
+                        >
                             <LogoMark className="h-10 w-10" width={40} height={40} mode="dark" />
                             <span className="text-xl font-bold tracking-tight text-white">Cryptogram</span>
-                        </div>
+                        </Link>
 
                         {/* Desktop Navigation */}
-                        <nav className="hidden items-center gap-1 lg:flex">
-                            {navItems.map((item) => {
-                                const isActive = pathname === item.href;
+                        <nav className="hidden items-center gap-2 lg:flex">
+                            {navSections.map((section) => {
+                                const isOpen = activeSection === section.title;
                                 return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        className={cn(
-                                            "px-4 py-2 text-sm font-medium transition-all rounded-full",
-                                            isActive
-                                                ? "bg-[#4ade80] text-black"
-                                                : "text-[#8c92a3] hover:text-white"
-                                        )}
+                                    <div
+                                        key={section.title}
+                                        className="relative pb-3"
+                                        onMouseEnter={() => setActiveSection(section.title)}
+                                        onMouseLeave={() => setActiveSection(null)}
                                     >
-                                        {item.label}
-                                    </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setActiveSection((current) =>
+                                                    current === section.title ? null : section.title,
+                                                )
+                                            }
+                                            aria-haspopup="true"
+                                            aria-expanded={isOpen}
+                                            className={cn(
+                                                "rounded-full px-4 py-2 text-sm font-medium transition-all",
+                                                isOpen
+                                                    ? "bg-white/10 text-white"
+                                                    : "text-[#8c92a3] hover:text-white hover:bg-white/5",
+                                            )}
+                                        >
+                                            {section.title}
+                                        </button>
+
+                                        {isOpen && (
+                                            <div className="absolute left-0 top-full z-50 w-72">
+                                                <div className="rounded-[24px] border border-white/10 bg-[#0a0b10] p-4 shadow-[0_30px_60px_rgba(0,0,0,0.45)]">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">
+                                                        {section.title}
+                                                    </p>
+                                                    <div className="mt-4 space-y-2">
+                                                        {section.items.map((item) => {
+                                                            const isActive = pathname === item.href;
+                                                            const Icon = item.icon;
+                                                            return (
+                                                                <Link
+                                                                    key={item.href}
+                                                                    href={item.href}
+                                                                    onClick={() => setActiveSection(null)}
+                                                                    className={cn(
+                                                                        "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition",
+                                                                        isActive
+                                                                            ? "bg-[#4ade80] text-black"
+                                                                            : "text-white/70 hover:bg-white/5 hover:text-white",
+                                                                    )}
+                                                                >
+                                                                    <span
+                                                                        className={cn(
+                                                                            "flex h-9 w-9 items-center justify-center rounded-xl border text-base transition",
+                                                                            isActive
+                                                                                ? "border-white/10 bg-white/70 text-black"
+                                                                                : "border-white/10 bg-white/5 text-white/80",
+                                                                        )}
+                                                                    >
+                                                                        <Icon className="h-4 w-4" />
+                                                                    </span>
+                                                                    <span>{item.label}</span>
+                                                                </Link>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
                                 );
                             })}
                         </nav>
@@ -365,34 +425,57 @@ const TopNav = ({ profile, onProfileClick }: TopNavProps) => {
             {mobileMenuOpen && (
                 <div className="fixed inset-0 z-50 bg-black/95 lg:hidden">
                     <div className="flex h-20 items-center justify-between px-6 border-b border-white/10">
-                        <div className="flex items-center gap-3">
+                        <Link href="/dashboard" className="flex items-center gap-3">
                             <LogoMark className="h-10 w-10" width={40} height={40} mode="dark" />
                             <span className="text-xl font-bold text-white">Cryptogram</span>
-                        </div>
+                        </Link>
                         <button onClick={() => setMobileMenuOpen(false)} className="text-white">
                             <X className="h-6 w-6" />
                         </button>
                     </div>
                     <div className="p-6 space-y-6">
-                        <nav className="flex flex-col space-y-2">
-                            {navItems.map((item) => {
-                                const isActive = pathname === item.href;
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className={cn(
-                                            "px-4 py-3 text-lg font-medium rounded-xl transition-all",
-                                            isActive
-                                                ? "bg-[#4ade80] text-black"
-                                                : "text-[#8c92a3] hover:text-white hover:bg-white/5"
-                                        )}
-                                    >
-                                        {item.label}
-                                    </Link>
-                                )
-                            })}
+                        <nav className="space-y-6">
+                            {navSections.map((section, sectionIndex) => (
+                                <div key={section.title} className="space-y-3">
+                                    <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/40">
+                                        {section.title}
+                                    </p>
+                                    <div className="space-y-2">
+                                        {section.items.map((item) => {
+                                            const isActive = pathname === item.href;
+                                            const Icon = item.icon;
+                                            return (
+                                                <Link
+                                                    key={item.href}
+                                                    href={item.href}
+                                                    onClick={() => setMobileMenuOpen(false)}
+                                                    className={cn(
+                                                        "flex items-center gap-3 rounded-xl px-4 py-3 text-base font-semibold transition-all",
+                                                        isActive
+                                                            ? "bg-[#4ade80] text-black"
+                                                            : "text-[#8c92a3] hover:text-white hover:bg-white/5",
+                                                    )}
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            "flex h-9 w-9 items-center justify-center rounded-xl border text-base transition",
+                                                            isActive
+                                                                ? "border-white/10 bg-white/70 text-black"
+                                                                : "border-white/10 bg-white/5 text-white/70",
+                                                        )}
+                                                    >
+                                                        <Icon className="h-4 w-4" />
+                                                    </span>
+                                                    <span>{item.label}</span>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                    {sectionIndex < navSections.length - 1 && (
+                                        <div className="h-px bg-white/10" />
+                                    )}
+                                </div>
+                            ))}
                         </nav>
                         <div className="h-px bg-white/10" />
                         <div className="flex flex-col gap-3">

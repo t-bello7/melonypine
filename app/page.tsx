@@ -4,7 +4,7 @@ import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import Image from "next/image";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import AppleLogo from "@/assets/images/brands/apple.svg";
 import TeslaLogo from "@/assets/images/brands/tesla.svg";
@@ -19,6 +19,94 @@ const features = [
   { title: "Investment Solutions", copy: "Tailored strategies to maximize your financial growth and secure your future.", icon: "📈" },
   { title: "Copy Trading", copy: "Replicate strategies of top-performing investors and enhance your portfolio with minimal effort.", icon: "🛡️" },
 ];
+
+const translations = {
+  en: {
+    navHome: "Home",
+    navTrading: "Trading",
+    navLearn: "Learn",
+    navHelp: "Help Center",
+    login: "Log in",
+    signup: "Sign up",
+    heroTitle1: "BETTER FUNDING",
+    heroTitle2: "FOR TRADERS",
+    heroCopy:
+      "Join 308,000+ traders who trust Cryptogram. Improve with a Cryptogram analyst account up to $200,000 and earn up to 80% of your simulated profits.",
+    toggleMenu: "Toggle menu",
+    closeMenu: "Close menu",
+    language: "Language",
+  },
+  es: {
+    navHome: "Inicio",
+    navTrading: "Trading",
+    navLearn: "Aprender",
+    navHelp: "Centro de ayuda",
+    login: "Iniciar sesion",
+    signup: "Crear cuenta",
+    heroTitle1: "MEJOR FINANCIAMIENTO",
+    heroTitle2: "PARA TRADERS",
+    heroCopy:
+      "Unete a 308,000+ traders que confian en Cryptogram. Mejora con una cuenta de analista de Cryptogram de hasta $200,000 y gana hasta 80% de tus ganancias simuladas.",
+    toggleMenu: "Abrir menu",
+    closeMenu: "Cerrar menu",
+    language: "Idioma",
+  },
+};
+
+const languages = [
+  { code: "en", name: "English", flag: "🇬🇧" },
+  { code: "es", name: "Spanish", flag: "🇪🇸" },
+  { code: "pt", name: "Portuguese", flag: "🇵🇹" },
+  { code: "fr", name: "French", flag: "🇫🇷" },
+  { code: "de", name: "German", flag: "🇩🇪" },
+  { code: "nl", name: "Dutch", flag: "🇳🇱" },
+  { code: "el", name: "Greek", flag: "🇬🇷" },
+  { code: "it", name: "Italian", flag: "🇮🇹" },
+  { code: "pl", name: "Polish", flag: "🇵🇱" },
+  { code: "ro", name: "Romanian", flag: "🇷🇴" },
+  { code: "ru", name: "Russian", flag: "🇷🇺" },
+  { code: "uk", name: "Ukrainian", flag: "🇺🇦" },
+  { code: "tr", name: "Turkish", flag: "🇹🇷" },
+  { code: "hu", name: "Hungarian", flag: "🇭🇺" },
+  { code: "no", name: "Norwegian", flag: "🇳🇴" },
+  { code: "sv", name: "Swedish", flag: "🇸🇪" },
+  { code: "fi", name: "Finnish", flag: "🇫🇮" },
+  { code: "cs", name: "Czech", flag: "🇨🇿" },
+  { code: "sk", name: "Slovak", flag: "🇸🇰" },
+  { code: "sl", name: "Slovenian", flag: "🇸🇮" },
+  { code: "hr", name: "Croatian", flag: "🇭🇷" },
+  { code: "sr", name: "Serbian", flag: "🇷🇸" },
+  { code: "mk", name: "Macedonian", flag: "🇲🇰" },
+  { code: "bs", name: "Bosnian", flag: "🇧🇦" },
+  { code: "lv", name: "Latvian", flag: "🇱🇻" },
+  { code: "lt", name: "Lithuanian", flag: "🇱🇹" },
+  { code: "hy", name: "Armenian", flag: "🇦🇲" },
+  { code: "ka", name: "Georgian", flag: "🇬🇪" },
+  { code: "kk", name: "Kazakh", flag: "🇰🇿" },
+  { code: "az", name: "Azerbaijani", flag: "🇦🇿" },
+  { code: "zh", name: "Chinese", flag: "🇨🇳" },
+  { code: "hi", name: "Hindi", flag: "🇮🇳" },
+  { code: "ja", name: "Japanese", flag: "🇯🇵" },
+  { code: "ar", name: "Arabic", flag: "🇸🇦" },
+  { code: "ms", name: "Malay", flag: "🇲🇾" },
+  { code: "fil", name: "Filipino", flag: "🇵🇭" },
+  { code: "th", name: "Thai", flag: "🇹🇭" },
+  { code: "mn", name: "Mongolian", flag: "🇲🇳" },
+  { code: "uz", name: "Uzbek", flag: "🇺🇿" },
+  { code: "tk", name: "Turkmen", flag: "🇹🇲" },
+  { code: "ky", name: "Kyrgyz", flag: "🇰🇬" },
+  { code: "km", name: "Khmer", flag: "🇰🇭" },
+  { code: "dz", name: "Dzongkha", flag: "🇧🇹" },
+  { code: "he", name: "Hebrew", flag: "🇮🇱" },
+  { code: "lo", name: "Lao", flag: "🇱🇦" },
+  { code: "ko", name: "Korean", flag: "🇰🇷" },
+  { code: "id", name: "Indonesian", flag: "🇮🇩" },
+  { code: "ga", name: "Irish", flag: "🇮🇪" },
+  { code: "bg", name: "Bulgarian", flag: "🇧🇬" },
+] as const;
+
+type Locale = (typeof languages)[number]["code"];
+type TranslationKey = keyof typeof translations.en;
 
 const getImageSrc = (source: string | StaticImageData) =>
   typeof source === "string" ? source : source.src;
@@ -178,6 +266,13 @@ const marketTabs = [
   { id: "cfd", label: "CFD" },
 ];
 
+const navItems = [
+  { key: "navHome", href: "#about" },
+  { key: "navTrading", href: "#invest-way" },
+  { key: "navLearn", href: "#market-overview" },
+  { key: "navHelp", href: "#contact" },
+] as const;
+
 
 
 const sectionProps = {
@@ -192,6 +287,9 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [marketTab, setMarketTab] = useState("all")
   const [isScrolled, setIsScrolled] = useState(false)
+  const [locale, setLocale] = useState<Locale>("en")
+  const [languageOpen, setLanguageOpen] = useState(false)
+  const languageMenuRef = useRef<HTMLDivElement | null>(null)
 
   const { scrollY } = useScroll();
   const textLeft = useTransform(scrollY, [0, 300], ["0%", "50%"]);
@@ -211,6 +309,64 @@ export default function Home() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
+  useEffect(() => {
+    const storedLocale = window.localStorage.getItem("locale")
+    if (storedLocale && languages.some((language) => language.code === storedLocale)) {
+      setLocale(storedLocale as Locale)
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem("locale", locale)
+  }, [locale])
+
+  useEffect(() => {
+    if (!languageOpen) return
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (!languageMenuRef.current) return
+      if (event.target instanceof Node && !languageMenuRef.current.contains(event.target)) {
+        setLanguageOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLanguageOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    document.addEventListener("touchstart", handleClickOutside)
+    document.addEventListener("keydown", handleEscape)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("touchstart", handleClickOutside)
+      document.removeEventListener("keydown", handleEscape)
+    }
+  }, [languageOpen])
+
+  useEffect(() => {
+    if (mobileOpen) {
+      setLanguageOpen(false)
+    }
+  }, [mobileOpen])
+
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = originalOverflow
+    }
+    return () => {
+      document.body.style.overflow = originalOverflow
+    }
+  }, [mobileOpen])
+
+  const t = (key: TranslationKey) =>
+    (translations as Record<string, typeof translations.en>)[locale]?.[key] ?? translations.en[key]
+
+  const currentLanguage =
+    languages.find((language) => language.code === locale) ?? languages[0]
+
   return (
     <main className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-black">
       <header
@@ -224,23 +380,88 @@ export default function Home() {
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium text-white/80 md:flex">
-            <Link href="#about" className="hover:text-white transition-colors">Home</Link>
-            <Link href="#invest-way" className="hover:text-white transition-colors">Trading</Link>
-            <Link href="#market-overview" className="hover:text-white transition-colors">Learn</Link>
-            <Link href="#contact" className="hover:text-white transition-colors">Help Center</Link>
+            {navItems.map((item) => (
+              <Link key={item.href} href={item.href} className="hover:text-white transition-colors">
+                {t(item.key)}
+              </Link>
+            ))}
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="hidden rounded-lg border border-white/20 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-white hover:text-black md:inline-block">
-              Dashboard
-            </Link>
+            <div className="relative" ref={languageMenuRef}>
+              <button
+                type="button"
+                onClick={() => setLanguageOpen((open) => !open)}
+                aria-label={t("language")}
+                aria-expanded={languageOpen}
+                aria-haspopup="listbox"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white hover:text-black"
+              >
+                <span className="text-sm">{currentLanguage.flag}</span>
+                <span className="hidden sm:inline">{currentLanguage.name}</span>
+                <svg
+                  aria-hidden="true"
+                  className={`h-4 w-4 transition-transform ${languageOpen ? "rotate-180" : ""}`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {languageOpen && (
+                <div
+                  role="listbox"
+                  className="absolute right-0 mt-3 w-64 max-h-[70vh] overflow-auto rounded-2xl border border-white/10 bg-white p-2 shadow-xl"
+                >
+                  {languages.map((language) => (
+                    <button
+                      key={language.code}
+                      type="button"
+                      role="option"
+                      aria-selected={language.code === locale}
+                      onClick={() => {
+                        setLocale(language.code)
+                        setLanguageOpen(false)
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
+                        language.code === locale
+                          ? "bg-black/5 text-black"
+                          : "text-black/80 hover:bg-black/5 hover:text-black"
+                      }`}
+                    >
+                      <span className="text-base">{language.flag}</span>
+                      <span>{language.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="hidden items-center gap-3 md:flex">
+              <Link
+                href="/login"
+                className="rounded-lg border border-white/20 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-white hover:text-black"
+              >
+                {t("login")}
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
+              >
+                {t("signup")}
+              </Link>
+            </div>
 
             <button
               type="button"
               onClick={() => setMobileOpen((open) => !open)}
+              aria-controls="mobile-nav"
+              aria-expanded={mobileOpen}
               className="inline-flex items-center justify-center p-2 text-white md:hidden"
             >
-              <span className="sr-only">Toggle menu</span>
+              <span className="sr-only">{t("toggleMenu")}</span>
               {mobileOpen ? (
                 <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
               ) : (
@@ -251,21 +472,65 @@ export default function Home() {
         </div>
       </header>
 
+      {mobileOpen && (
+        <div
+          id="mobile-nav"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] bg-black/95 backdrop-blur md:hidden"
+        >
+          <div className="flex h-20 items-center justify-between border-b border-white/10 px-6">
+            <Link href="/" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
+              <LogoMark className="h-8 w-8" width={32} height={32} mode="dark" />
+              <span className="text-xl font-bold tracking-wide text-white">CRYPTOGRAM</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center justify-center p-2 text-white"
+            >
+              <span className="sr-only">{t("closeMenu")}</span>
+              <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex flex-col gap-6 px-6 py-8">
+            <nav className="flex flex-col gap-2">
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base font-semibold text-white transition hover:bg-white/10"
+                >
+                  {t(item.key)}
+                </Link>
+              ))}
+            </nav>
+            <div className="h-px bg-white/10" />
+            <div className="flex flex-col gap-3">
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base font-semibold text-white transition hover:bg-white/20"
+              >
+                {t("login")}
+              </Link>
+              <Link
+                href="/signup"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-base font-semibold text-black transition hover:bg-white/90"
+              >
+                {t("signup")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hero Section */}
       <section className="relative flex min-h-screen w-full flex-col justify-end overflow-hidden pb-20 pt-32">
-        {/* Background Image */}
-        {/* <div className="absolute inset-0 z-0">
-          <Image
-            src="/hero-aurora.png"
-            alt="Cryptogram Background"
-            fill
-            className="object-cover object-center"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-90" />
-          <div className="absolute inset-0 bg-black/40" />
-        </div> */}
-
         <div className="relative z-10 mx-auto w-full max-w-[1400px] px-6">
           <div className="flex flex-col items-start justify-between gap-10 md:flex-row md:items-end"    >
             <motion.div
@@ -273,16 +538,16 @@ export default function Home() {
               style={{ left: textLeft, x: textX, y: textY }}
             >
               <h1 className="font-sans text-[12vw] font-black leading-[0.85] tracking-tighter text-white sm:text-[130px]">
-                BETTER FUNDING
+                {t("heroTitle1")}
               </h1>
               <h1 className="font-sans text-[12vw] font-black leading-[0.85] tracking-tighter text-white/50 sm:text-[130px]">
-                FOR TRADERS
+                {t("heroTitle2")}
               </h1>
             </motion.div>
 
             <motion.div className="flex flex-col items-start justify-between gap-10 md:flex-row md:items-end w-full" style={{ left: textLeft, x: textX }}>
               <motion.div className="max-w-md pb-4 text-sm font-medium leading-relaxed text-white/80 md:text-base md:pb-6 relative z-20">
-                Join 308,000+ traders who trust Cryptogram. Improve with a Cryptogram analyst account up to $200,000 and earn up to 80% of your simulated profits.
+                {t("heroCopy")}
               </motion.div>
             </motion.div>
           </div>
@@ -339,7 +604,7 @@ export default function Home() {
                   25<span className="text-2xl font-medium text-white">yrs</span>
                 </p>
                 <p className="text-xs uppercase tracking-wider text-white/50">
-                  Real Estate Investment Experience
+                  Cryptocurrency Investment
                 </p>
               </div>
 

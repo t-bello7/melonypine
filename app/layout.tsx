@@ -4,6 +4,7 @@ import "./globals.css";
 import Script from "next/script";
 import { KycStatusProvider } from "@/components/providers/KycStatusProvider";
 import { Toaster } from "@/components/ui/toaster";
+import PwaServiceWorker from "@/components/PwaServiceWorker";
 
 const defaultUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -15,6 +16,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: "Cryptogram - Invest & Trade Seamlessly",
   description: "The fastest and secured way to invest & explore the market sector with access to stocks,commodities,indices and share Cdfs through our transparent trading platform.",
+  manifest: "/manifest.webmanifest",
+  themeColor: "#f6b7c8",
+  appleWebApp: {
+    capable: true,
+    title: "Cryptogram",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: "/favicon.ico",
   },
@@ -43,7 +51,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <NextTopLoader color="#43e57e" zIndex={2000} height={5} showSpinner={false} />
-        <Script type="text/javascript">
+        <Script id="smartsupp-loader" type="text/javascript">
           {`
         var _smartsupp = _smartsupp || {};
         _smartsupp.key = '666036a765aece3fb0d5150fca44bcd5b341af2c';
@@ -56,6 +64,7 @@ export default function RootLayout({
           }
         </Script>
 
+        <PwaServiceWorker />
         <KycStatusProvider>{children}</KycStatusProvider>
         <Toaster />
       </body>

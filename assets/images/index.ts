@@ -1,8 +1,9 @@
-import BitCoin from "./bitcoin_icon.png"
-import Tether from "./tether_icon.png"
-import UsdCoin from "./dollar_icon.png"
-import PolkaDot from "./polkadot_icon.png"
-import Logo from "./logo.svg"
-import BlackLogo from "./black-logo.svg"
 
-export { BitCoin, Tether, UsdCoin, PolkaDot, Logo, BlackLogo }
+import Logo from "./melony-logo.png"
+import BlackLogo from "./black-logo.svg"
+import DeliciousYoghurt from "./delicious-yoghort.png"
+import GreekYoghurt from "./unsweetened-yoghout.png"
+import ExoticBerry from "./exotic-berry-parfait.png"
+import TropicalDeluxe from "./tropical-deluxe.png"
+
+export { Logo, BlackLogo, DeliciousYoghurt, GreekYoghurt, ExoticBerry, TropicalDeluxe }

@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import NextTopLoader from 'nextjs-toploader';
 import "./globals.css";
 import Script from "next/script";
 import { KycStatusProvider } from "@/components/providers/KycStatusProvider";
 import { Toaster } from "@/components/ui/toaster";
 import PwaServiceWorker from "@/components/PwaServiceWorker";
+import { CartProvider } from "@/components/providers/CartProvider";
 
 const defaultUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -14,13 +15,12 @@ const defaultUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Cryptogram - Invest & Trade Seamlessly",
-  description: "The fastest and secured way to invest & explore the market sector with access to stocks,commodities,indices and share Cdfs through our transparent trading platform.",
+  title: "Melonypine - Creamy Indulgence, Naturally Sweetened",
+  description: "Discover the irresistible allure of Melonypine, where creamy indulgence meets natural sweetness in every spoonful. Our handcrafted delights are a symphony of flavor, crafted with care to satisfy your cravings while nourishing your body. Experience the perfect balance of taste and wellness with Melonypine – a treat that’s as good for you as it is delicious.",
   manifest: "/manifest.webmanifest",
-  themeColor: "#f6b7c8",
   appleWebApp: {
     capable: true,
-    title: "Cryptogram",
+    title: "Melonypine",
     statusBarStyle: "default",
   },
   icons: {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image.png",
         width: 760,
         height: 760,
-        alt: 'Cryptogram - Invest & Trade Seamlessly',
+        alt: 'Melonypine - Creamy Indulgence, Naturally Sweetened',
       },
     ],
   },
@@ -40,6 +40,10 @@ export const metadata: Metadata = {
     card: 'summary_large_image', // Use 'summary_large_image' for a large preview
     images: ["/opengraph-image.png"],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f6b7c8",
 };
 
 export default function RootLayout({
@@ -51,7 +55,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <NextTopLoader color="#43e57e" zIndex={2000} height={5} showSpinner={false} />
-        <Script id="smartsupp-loader" type="text/javascript">
+        {/* <Script id="smartsupp-loader" type="text/javascript">
           {`
         var _smartsupp = _smartsupp || {};
         _smartsupp.key = '666036a765aece3fb0d5150fca44bcd5b341af2c';
@@ -62,10 +66,12 @@ export default function RootLayout({
           c.src='https://www.smartsuppchat.com/loader.js?';s.parentNode.insertBefore(c,s);
         })(document);`
           }
-        </Script>
+        </Script> */}
 
         <PwaServiceWorker />
-        <KycStatusProvider>{children}</KycStatusProvider>
+        <KycStatusProvider>
+          <CartProvider>{children}</CartProvider>
+        </KycStatusProvider>
         <Toaster />
       </body>
     </html>

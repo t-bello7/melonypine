@@ -426,7 +426,7 @@ const TopNav = ({ profile, onProfileClick }: TopNavProps) => {
                 <div className="fixed inset-0 z-50 bg-black/95 lg:hidden">
                     <div className="flex h-20 items-center justify-between px-6 border-b border-white/10">
                         <Link href="/dashboard" className="flex items-center gap-3">
-                            <LogoMark className="h-10 w-10" width={40} height={40} mode="dark" />
+                            <LogoMark className="h-10 w-10" width={40} height={40} />
                             <span className="text-xl font-bold text-white">Cryptogram</span>
                         </Link>
                         <button onClick={() => setMobileMenuOpen(false)} className="text-white">

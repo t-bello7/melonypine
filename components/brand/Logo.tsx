@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Logo, BlackLogo } from "@/assets/images";
+import { Logo } from "@/assets/images";
 
 type LogoMarkProps = {
   className?: string;
@@ -17,16 +17,16 @@ export const LogoMark = ({
   mode = "light",
 }: LogoMarkProps) => {
   const classes = className ? `${className}` : "h-11 w-11";
-  if (mode === "dark") {
-    return (
-      <Image
-        src={BlackLogo}
-        alt={title}
-        width={width}
-        height={height}
-      />
-    );
-  }
+  // if (mode === "dark") {
+  //   return (
+  //     <Image
+  //       src={BlackLogo}
+  //       alt={title}
+  //       width={width}
+  //       height={height}
+  //     />
+  //   );
+  // }
   return (
     <Image src={Logo} alt={title} width={width} height={height} className={classes} />
   );
